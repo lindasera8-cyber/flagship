@@ -169,16 +169,79 @@ async def root():
     return {"message": "Flagship Couriers API"}
 
 
+# Auth Routes
+@api_router.post("/auth/register", response_model=TokenResponse)
+async def register(user_data: UserRegister):
+    """Register a new user"""
+    # Check if email already exists
+    existing = await db.users.find_one({"email": user_data.email.lower()})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create user
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": user_data.email.lower(),
+        "password": hash_password(user_data.password),
+        "name": user_data.name,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    # Create token
+    access_token = create_access_token({"sub": user_id})
+    
+    return TokenResponse(
+        access_token=access_token,
+        user=UserResponse(
+            id=user_id,
+            email=user_doc["email"],
+            name=user_doc["name"],
+            created_at=user_doc["created_at"]
+        )
+    )
+
+
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def login(credentials: UserLogin):
+    """Login and get access token"""
+    user = await db.users.find_one({"email": credentials.email.lower()})
+    
+    if not user or not verify_password(credentials.password, user["password"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    access_token = create_access_token({"sub": user["id"]})
+    
+    return TokenResponse(
+        access_token=access_token,
+        user=UserResponse(
+            id=user["id"],
+            email=user["email"],
+            name=user["name"],
+            created_at=user["created_at"]
+        )
+    )
+
+
+@api_router.get("/auth/me", response_model=UserResponse)
+async def get_me(current_user: dict = Depends(get_current_user)):
+    """Get current user info"""
+    return current_user
+
+
+# Shipment Routes (Protected)
 @api_router.get("/shipments", response_model=List[Shipment])
-async def get_all_shipments():
-    """Get all shipments (admin)"""
+async def get_all_shipments(current_user: dict = Depends(get_current_user)):
+    """Get all shipments (admin - protected)"""
     shipments = await db.shipments.find({}, {"_id": 0}).to_list(1000)
     return shipments
 
 
 @api_router.get("/shipments/{shipment_id}", response_model=Shipment)
-async def get_shipment(shipment_id: str):
-    """Get a single shipment by ID"""
+async def get_shipment(shipment_id: str, current_user: dict = Depends(get_current_user)):
+    """Get a single shipment by ID (protected)"""
     shipment = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not shipment:
         raise HTTPException(status_code=404, detail="Shipment not found")
