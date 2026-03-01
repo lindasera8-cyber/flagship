@@ -168,15 +168,15 @@ class FCXAPITester:
             return
             
         update_data = {
-            "status": "In Transit",
+            "shipment_status": "In Transit",
             "current_location": "Manchester Sorting Facility",
-            "estimated_delivery": "Dec 24, 2025"
+            "estimated_delivery_date": "2025-12-24"
         }
 
         success, data, status = self.make_request('PUT', f'shipments/{shipment_id}', update_data)
         
-        if success and data.get("status") == "In Transit":
-            self.log_test("Update Shipment", True, f"Updated to status: {data.get('status')}")
+        if success and data.get("shipment_status") == "In Transit":
+            self.log_test("Update Shipment", True, f"Updated to status: {data.get('shipment_status')}")
         else:
             self.log_test("Update Shipment", False, f"Status: {status}, Expected 'In Transit', Got: {data}")
 
