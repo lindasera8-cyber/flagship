@@ -117,8 +117,8 @@ export default function Header() {
               </Link>
             ))}
             
-            {/* Mobile Admin/Login Link */}
-            {isAuthenticated ? (
+            {/* Mobile Admin Panel Link - only for admins */}
+            {isAdmin && (
               <Link
                 to="/admin"
                 onClick={() => setMobileMenuOpen(false)}
@@ -128,7 +128,10 @@ export default function Header() {
                 <Settings className="w-5 h-5" />
                 Admin Panel
               </Link>
-            ) : (
+            )}
+            
+            {/* Mobile Login Link - only when not authenticated */}
+            {!isAuthenticated && (
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
