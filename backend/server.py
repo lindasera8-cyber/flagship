@@ -188,11 +188,15 @@ async def root():
 # Auth Routes
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(user_data: UserRegister):
-    """Register a new user"""
+    """Register a new user (default role: user, not admin)"""
     # Check if email already exists
     existing = await db.users.find_one({"email": user_data.email.lower()})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Validate role - public registration can only create 'user' role
+    # Admin users must be created by existing admins or directly in database
+    role = "user"  # Force user role for public registration
     
     # Create user
     user_id = str(uuid.uuid4())
@@ -201,6 +205,7 @@ async def register(user_data: UserRegister):
         "email": user_data.email.lower(),
         "password": hash_password(user_data.password),
         "name": user_data.name,
+        "role": role,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
@@ -215,6 +220,7 @@ async def register(user_data: UserRegister):
             id=user_id,
             email=user_doc["email"],
             name=user_doc["name"],
+            role=user_doc["role"],
             created_at=user_doc["created_at"]
         )
     )
@@ -228,6 +234,9 @@ async def login(credentials: UserLogin):
     if not user or not verify_password(credentials.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
+    # Ensure role field exists (for backwards compatibility)
+    role = user.get("role", "user")
+    
     access_token = create_access_token({"sub": user["id"]})
     
     return TokenResponse(
@@ -236,6 +245,7 @@ async def login(credentials: UserLogin):
             id=user["id"],
             email=user["email"],
             name=user["name"],
+            role=role,
             created_at=user["created_at"]
         )
     )
