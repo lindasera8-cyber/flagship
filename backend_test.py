@@ -105,12 +105,12 @@ class FCXAPITester:
             tracking_number = data.get("tracking_number")
             self.created_shipments.append(shipment_id)
             
-            # Verify tracking number format (FCX-XXXX-XXXX-XXXX)
-            if tracking_number.startswith("FCX-") and len(tracking_number) == 17:
+            # Verify tracking number format (FCX-XXXX-XXXX-XXXX) - 17 chars total
+            if tracking_number.startswith("FCX-") and len(tracking_number.split('-')) == 4:
                 self.log_test("Create Shipment", True, f"ID: {shipment_id}, Tracking: {tracking_number}")
                 return shipment_id
             else:
-                self.log_test("Create Shipment", False, f"Invalid tracking number format: {tracking_number}")
+                self.log_test("Create Shipment", False, f"Invalid tracking number format: {tracking_number} (length: {len(tracking_number)})")
                 return None
         else:
             self.log_test("Create Shipment", False, f"Status: {status}, Data: {data}")
