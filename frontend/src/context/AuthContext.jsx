@@ -75,6 +75,7 @@ export function AuthProvider({ children }) {
         logout,
         getAuthHeaders,
         isAuthenticated: !!user,
+        isAdmin: user?.role === "admin",
       }}
     >
       {children}
