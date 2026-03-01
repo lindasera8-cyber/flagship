@@ -84,18 +84,16 @@ class FCXAPITester:
         timestamp = datetime.now().strftime("%H%M%S")
         shipment_data = {
             "sender_name": f"Test Sender {timestamp}",
-            "sender_address": "123 Test Street",
-            "sender_city": "London",
-            "sender_country": "United Kingdom",
-            "recipient_name": f"Test Recipient {timestamp}",
-            "recipient_address": "456 Delivery Avenue",
-            "recipient_city": "Manchester",
-            "recipient_country": "United Kingdom",
-            "package_weight": 2.5,
-            "package_description": "Test Package - Electronics",
-            "status": "Pending",
+            "receiver_name": f"Test Receiver {timestamp}",
+            "receiver_address": "456 Delivery Avenue, Manchester",
+            "origin_country": "United Kingdom",
+            "destination_country": "Germany", 
             "current_location": "London Distribution Center",
-            "estimated_delivery": "Dec 25, 2025"
+            "shipment_status": "Pending",
+            "shipment_weight": 2.5,
+            "shipping_method": "Air",
+            "estimated_delivery_date": "2025-12-25",
+            "shipment_history": ""
         }
 
         success, data, status = self.make_request('POST', 'shipments', shipment_data, 200)
