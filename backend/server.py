@@ -301,8 +301,8 @@ async def create_shipment(shipment_data: ShipmentCreate, current_user: dict = De
 
 
 @api_router.put("/shipments/{shipment_id}", response_model=Shipment)
-async def update_shipment(shipment_id: str, update_data: ShipmentUpdate):
-    """Update a shipment"""
+async def update_shipment(shipment_id: str, update_data: ShipmentUpdate, current_user: dict = Depends(get_current_user)):
+    """Update a shipment (protected)"""
     existing = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Shipment not found")
