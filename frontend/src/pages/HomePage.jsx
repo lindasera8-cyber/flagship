@@ -444,6 +444,14 @@ export default function HomePage() {
                   </CardHeader>
 
                   <CardContent className="p-6">
+                    {/* Progress Tracker */}
+                    <div className="mb-6 pb-6 border-b border-slate-100">
+                      <h3 className="font-heading font-semibold text-primary mb-2 text-sm uppercase tracking-wide">
+                        Shipment Progress
+                      </h3>
+                      <ShipmentProgressTracker status={shipment.shipment_status} />
+                    </div>
+
                     {/* Current Location Highlight */}
                     <div className="bg-secondary/5 border border-secondary/20 rounded-sm p-4 mb-6">
                       <div className="flex items-center gap-3">
