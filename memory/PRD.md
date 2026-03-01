@@ -91,8 +91,15 @@ Create a professional shipment tracking website for a logistics company called "
 - `GET /api/statuses` - Get valid status options
 
 ### Frontend Pages
-- **Homepage** (`/`) - Hero section with tracking form, features section
-- **Tracking Result** (`/track/:trackingNumber`) - Shipment details, timeline, status
+- **Homepage** (`/`) - Large centered tracking form with inline results display
+  - "Track Your Shipment" heading with subtext
+  - Large tracking number input field
+  - "Track Shipment" button
+  - Shipment details card (when found): tracking number, status, location, origin/destination, weight, shipping method, delivery date, sender/receiver info, last updated
+  - Shipment history timeline with all status changes
+  - "Tracking Number Not Found" error message (when not found)
+  - "Track Another Shipment" button to clear results
+- **Tracking Result** (`/track/:trackingNumber`) - Legacy tracking page (still functional)
 - **Contact** (`/contact`) - Company info (email, phone, address, countries)
 - **Login** (`/login`) - Sign in and sign up forms
 - **Admin Panel** (`/admin`) - Protected, requires authentication
