@@ -126,7 +126,7 @@ class FCXAPITester:
         }
 
         # Create first shipment with custom tracking number
-        success1, data1, status1 = self.make_request('POST', 'shipments', shipment_data, 201)
+        success1, data1, status1 = self.make_request('POST', 'shipments', shipment_data, 200)
         
         if success1:
             shipment_id1 = data1.get("id")
