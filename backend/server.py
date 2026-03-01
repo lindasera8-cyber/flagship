@@ -364,8 +364,8 @@ async def add_history_entry(shipment_id: str, status: str, location: str, descri
 
 
 @api_router.delete("/shipments/{shipment_id}")
-async def delete_shipment(shipment_id: str):
-    """Delete a shipment"""
+async def delete_shipment(shipment_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a shipment (protected)"""
     result = await db.shipments.delete_one({"id": shipment_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Shipment not found")
