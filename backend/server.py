@@ -254,29 +254,37 @@ async def login(credentials: UserLogin):
 @api_router.get("/auth/me", response_model=UserResponse)
 async def get_me(current_user: dict = Depends(get_current_user)):
     """Get current user info"""
-    return current_user
+    # Ensure role is included
+    return UserResponse(
+        id=current_user["id"],
+        email=current_user["email"],
+        name=current_user["name"],
+        role=current_user.get("role", "user"),
+        created_at=current_user["created_at"]
+    )
 
 
-# Shipment Routes (Protected)
+# Shipment Routes (Admin Protected - require admin role)
 @api_router.get("/shipments", response_model=List[Shipment])
-async def get_all_shipments(current_user: dict = Depends(get_current_user)):
-    """Get all shipments (admin - protected)"""
+async def get_all_shipments(admin_user: dict = Depends(get_admin_user)):
+    """Get all shipments (admin only)"""
     shipments = await db.shipments.find({}, {"_id": 0}).to_list(1000)
     return shipments
 
 
 @api_router.get("/shipments/{shipment_id}", response_model=Shipment)
-async def get_shipment(shipment_id: str, current_user: dict = Depends(get_current_user)):
-    """Get a single shipment by ID (protected)"""
+async def get_shipment(shipment_id: str, admin_user: dict = Depends(get_admin_user)):
+    """Get a single shipment by ID (admin only)"""
     shipment = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not shipment:
         raise HTTPException(status_code=404, detail="Shipment not found")
     return shipment
 
 
+# Public Tracking Route (No auth required)
 @api_router.get("/track/{tracking_number}", response_model=Shipment)
 async def track_shipment(tracking_number: str):
-    """Track a shipment by tracking number"""
+    """Track a shipment by tracking number (public - read only)"""
     shipment = await db.shipments.find_one(
         {"tracking_number": tracking_number.upper()}, 
         {"_id": 0}
@@ -287,8 +295,8 @@ async def track_shipment(tracking_number: str):
 
 
 @api_router.post("/shipments", response_model=Shipment)
-async def create_shipment(shipment_data: ShipmentCreate, current_user: dict = Depends(get_current_user)):
-    """Create a new shipment (protected)"""
+async def create_shipment(shipment_data: ShipmentCreate, admin_user: dict = Depends(get_admin_user)):
+    """Create a new shipment (admin only)"""
     if shipment_data.shipment_status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {VALID_STATUSES}")
     
