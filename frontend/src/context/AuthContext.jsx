@@ -10,6 +10,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem("fcx_token"));
   const [loading, setLoading] = useState(true);
+  const [pendingTrackingNumber, setPendingTrackingNumber] = useState(
+    sessionStorage.getItem("fcx_pending_tracking") || null
+  );
 
   useEffect(() => {
     const validateToken = async () => {
@@ -56,12 +59,33 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem("fcx_token");
+    sessionStorage.removeItem("fcx_pending_tracking");
     setToken(null);
     setUser(null);
+    setPendingTrackingNumber(null);
   };
 
   const getAuthHeaders = () => {
     return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  // Store tracking number for after login
+  const setTrackingForLogin = (trackingNumber) => {
+    sessionStorage.setItem("fcx_pending_tracking", trackingNumber);
+    setPendingTrackingNumber(trackingNumber);
+  };
+
+  // Clear pending tracking number
+  const clearPendingTracking = () => {
+    sessionStorage.removeItem("fcx_pending_tracking");
+    setPendingTrackingNumber(null);
+  };
+
+  // Get and clear pending tracking (for use after login)
+  const consumePendingTracking = () => {
+    const tracking = pendingTrackingNumber;
+    clearPendingTracking();
+    return tracking;
   };
 
   return (
@@ -76,6 +100,10 @@ export function AuthProvider({ children }) {
         getAuthHeaders,
         isAuthenticated: !!user,
         isAdmin: user?.role === "admin",
+        pendingTrackingNumber,
+        setTrackingForLogin,
+        clearPendingTracking,
+        consumePendingTracking,
       }}
     >
       {children}
