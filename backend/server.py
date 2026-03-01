@@ -281,10 +281,10 @@ async def get_shipment(shipment_id: str, admin_user: dict = Depends(get_admin_us
     return shipment
 
 
-# Public Tracking Route (No auth required)
+# Public Tracking Route (Now requires authentication)
 @api_router.get("/track/{tracking_number}", response_model=Shipment)
-async def track_shipment(tracking_number: str):
-    """Track a shipment by tracking number (public - read only)"""
+async def track_shipment(tracking_number: str, current_user: dict = Depends(get_current_user)):
+    """Track a shipment by tracking number (requires authentication)"""
     shipment = await db.shipments.find_one(
         {"tracking_number": tracking_number.upper()}, 
         {"_id": 0}
