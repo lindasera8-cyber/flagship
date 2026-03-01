@@ -722,6 +722,7 @@ function ShipmentForm({ mode = "create" }) {
 // View Shipment Component
 function ViewShipment() {
   const navigate = useNavigate();
+  const { getAuthHeaders } = useAuth();
   const [shipment, setShipment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [historyDialog, setHistoryDialog] = useState(false);
@@ -736,7 +737,9 @@ function ViewShipment() {
   const fetchShipment = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API}/shipments/${shipmentId}`);
+      const response = await axios.get(`${API}/shipments/${shipmentId}`, {
+        headers: getAuthHeaders(),
+      });
       setShipment(response.data);
     } catch (error) {
       toast.error("Failed to fetch shipment");
@@ -753,7 +756,9 @@ function ViewShipment() {
   const handleAddHistory = async () => {
     try {
       await axios.post(
-        `${API}/shipments/${shipmentId}/history?status=${encodeURIComponent(historyForm.status)}&location=${encodeURIComponent(historyForm.location)}&description=${encodeURIComponent(historyForm.description)}`
+        `${API}/shipments/${shipmentId}/history?status=${encodeURIComponent(historyForm.status)}&location=${encodeURIComponent(historyForm.location)}&description=${encodeURIComponent(historyForm.description)}`,
+        null,
+        { headers: getAuthHeaders() }
       );
       toast.success("History entry added");
       setHistoryDialog(false);
