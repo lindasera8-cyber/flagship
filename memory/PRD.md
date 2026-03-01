@@ -95,6 +95,12 @@ Create a professional shipment tracking website for a logistics company called "
   - "Track Your Shipment" heading with subtext
   - Large tracking number input field
   - "Track Shipment" button
+  - **Dynamic Progress Tracker** with 6 stages:
+    - Shipment Created → Picked Up → In Transit → Arrived at Facility → Out for Delivery → Delivered
+    - Green checkmarks for completed stages
+    - Blue highlight with ring for current stage
+    - Gray for pending stages
+    - Animated progress line
   - Shipment details card (when found): tracking number, status, location, origin/destination, weight, shipping method, delivery date, sender/receiver info, last updated
   - Shipment history timeline with all status changes
   - "Tracking Number Not Found" error message (when not found)
