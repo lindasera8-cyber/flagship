@@ -79,6 +79,94 @@ class FCXAPITester:
         else:
             self.log_test("Get Valid Statuses", False, f"Status: {status}, Expected: {expected_statuses}, Got: {data}")
 
+    def test_get_shipping_methods(self):
+        """Test get valid shipping methods endpoint"""
+        success, data, status = self.make_request('GET', 'shipping-methods')
+        expected_methods = ["Air", "Sea", "Road"]
+        
+        if success and data.get("methods") == expected_methods:
+            self.log_test("Get Valid Shipping Methods", True, f"Methods: {data.get('methods')}")
+        else:
+            self.log_test("Get Valid Shipping Methods", False, f"Status: {status}, Expected: {expected_methods}, Got: {data}")
+
+    def test_invalid_shipping_method_creation(self):
+        """Test creating shipment with invalid shipping method"""
+        invalid_data = {
+            "sender_name": "Test Sender",
+            "receiver_name": "Test Receiver", 
+            "receiver_address": "456 Delivery Avenue",
+            "origin_country": "United Kingdom",
+            "destination_country": "Germany",
+            "shipment_weight": 1.0,
+            "shipment_status": "Pending",
+            "shipping_method": "InvalidMethod"  # Invalid shipping method
+        }
+
+        success, data, status = self.make_request('POST', 'shipments', invalid_data, 400)
+        
+        if success:
+            self.log_test("Invalid Shipping Method Creation (400)", True, "Correctly rejected invalid shipping method")
+        else:
+            self.log_test("Invalid Shipping Method Creation (400)", False, f"Expected 400, Got: {status}")
+
+    def test_tracking_number_uniqueness(self):
+        """Test that tracking numbers are unique"""
+        timestamp = datetime.now().strftime("%H%M%S")
+        custom_tracking = f"TEST-{timestamp}-UNIQUE"
+        
+        shipment_data = {
+            "tracking_number": custom_tracking,
+            "sender_name": "Test Sender 1",
+            "receiver_name": "Test Receiver 1",
+            "receiver_address": "123 Test Street",
+            "origin_country": "United Kingdom",
+            "destination_country": "France",
+            "shipment_weight": 1.0,
+            "shipping_method": "Air"
+        }
+
+        # Create first shipment with custom tracking number
+        success1, data1, status1 = self.make_request('POST', 'shipments', shipment_data, 201)
+        
+        if success1:
+            shipment_id1 = data1.get("id")
+            if shipment_id1:
+                self.created_shipments.append(shipment_id1)
+            
+            # Try to create second shipment with same tracking number
+            shipment_data["sender_name"] = "Test Sender 2"
+            success2, data2, status2 = self.make_request('POST', 'shipments', shipment_data, 400)
+            
+            if success2:
+                self.log_test("Tracking Number Uniqueness", True, "Correctly rejected duplicate tracking number")
+            else:
+                self.log_test("Tracking Number Uniqueness", False, f"Expected 400 for duplicate tracking, Got: {status2}")
+        else:
+            self.log_test("Tracking Number Uniqueness", False, f"Failed to create initial shipment: {status1}")
+
+    def test_shipment_history_as_text(self):
+        """Test that shipment history is stored as long text"""
+        shipment_id = self.test_create_shipment()
+        if not shipment_id:
+            self.log_test("Shipment History Text Format", False, "Failed to create test shipment")
+            return
+            
+        # Get the shipment and check history format
+        success, data, status = self.make_request('GET', f'shipments/{shipment_id}')
+        
+        if success:
+            history = data.get("shipment_history", "")
+            if isinstance(history, str) and len(history) > 0:
+                # Check if it contains timestamp and location format
+                if "[" in history and "]" in history and "Shipment created" in history:
+                    self.log_test("Shipment History Text Format", True, f"History stored as text: {len(history)} chars")
+                else:
+                    self.log_test("Shipment History Text Format", False, f"History format invalid: {history[:100]}...")
+            else:
+                self.log_test("Shipment History Text Format", False, f"History not string or empty: {type(history)}")
+        else:
+            self.log_test("Shipment History Text Format", False, f"Failed to retrieve shipment: {status}")
+
     def test_create_shipment(self) -> str:
         """Test creating a new shipment and return shipment ID"""
         timestamp = datetime.now().strftime("%H%M%S")
