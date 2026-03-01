@@ -14,7 +14,10 @@ import {
   Ship, 
   Calendar,
   AlertCircle,
-  X
+  X,
+  PackageCheck,
+  Building2,
+  CircleDot
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +49,192 @@ const shippingMethodIcons = {
   Sea: Ship,
   Road: Truck,
 };
+
+// Progress tracker stages
+const progressStages = [
+  { key: "created", label: "Shipment Created", icon: Package },
+  { key: "picked_up", label: "Picked Up", icon: PackageCheck },
+  { key: "in_transit", label: "In Transit", icon: Truck },
+  { key: "arrived", label: "Arrived at Facility", icon: Building2 },
+  { key: "out_for_delivery", label: "Out for Delivery", icon: CircleDot },
+  { key: "delivered", label: "Delivered", icon: CheckCircle2 },
+];
+
+// Map database status to progress stage index
+const getProgressIndex = (status) => {
+  switch (status) {
+    case "Pending":
+      return 0; // Shipment Created
+    case "In Transit":
+      return 2; // In Transit
+    case "Out for Delivery":
+      return 4; // Out for Delivery
+    case "Delivered":
+      return 5; // Delivered
+    case "Exception":
+      return -1; // Exception state
+    default:
+      return 0;
+  }
+};
+
+// Progress Tracker Component
+function ShipmentProgressTracker({ status }) {
+  const currentIndex = getProgressIndex(status);
+  const isException = status === "Exception";
+
+  return (
+    <div className="w-full py-6" data-testid="progress-tracker">
+      {/* Desktop Progress Tracker */}
+      <div className="hidden md:block">
+        <div className="relative">
+          {/* Progress Line Background */}
+          <div className="absolute top-6 left-0 right-0 h-1 bg-slate-200 rounded-full" />
+          
+          {/* Progress Line Fill */}
+          <div 
+            className={`absolute top-6 left-0 h-1 rounded-full transition-all duration-500 ${
+              isException ? "bg-red-500" : "bg-emerald-500"
+            }`}
+            style={{ 
+              width: isException 
+                ? "0%" 
+                : `${Math.min((currentIndex / (progressStages.length - 1)) * 100, 100)}%` 
+            }}
+          />
+          
+          {/* Stage Icons */}
+          <div className="relative flex justify-between">
+            {progressStages.map((stage, index) => {
+              const isCompleted = !isException && index < currentIndex;
+              const isCurrent = !isException && index === currentIndex;
+              const isPending = isException || index > currentIndex;
+              const StageIcon = stage.icon;
+
+              return (
+                <div 
+                  key={stage.key} 
+                  className="flex flex-col items-center"
+                  data-testid={`progress-stage-${stage.key}`}
+                >
+                  {/* Icon Circle */}
+                  <div
+                    className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                      isCompleted
+                        ? "bg-emerald-500 border-emerald-500 text-white"
+                        : isCurrent
+                        ? "bg-blue-500 border-blue-500 text-white ring-4 ring-blue-100"
+                        : isException && index === 0
+                        ? "bg-red-500 border-red-500 text-white"
+                        : "bg-white border-slate-300 text-slate-400"
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <CheckCircle2 className="w-6 h-6" />
+                    ) : (
+                      <StageIcon className="w-5 h-5" />
+                    )}
+                  </div>
+                  
+                  {/* Label */}
+                  <span
+                    className={`mt-3 text-xs font-medium text-center max-w-[80px] ${
+                      isCompleted
+                        ? "text-emerald-600"
+                        : isCurrent
+                        ? "text-blue-600"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    {stage.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Progress Tracker (Vertical) */}
+      <div className="md:hidden">
+        <div className="relative pl-8">
+          {/* Vertical Line */}
+          <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-slate-200" />
+          
+          {/* Vertical Progress Fill */}
+          <div 
+            className={`absolute left-3 top-0 w-0.5 transition-all duration-500 ${
+              isException ? "bg-red-500" : "bg-emerald-500"
+            }`}
+            style={{ 
+              height: isException 
+                ? "0%" 
+                : `${Math.min((currentIndex / (progressStages.length - 1)) * 100, 100)}%` 
+            }}
+          />
+          
+          <div className="space-y-4">
+            {progressStages.map((stage, index) => {
+              const isCompleted = !isException && index < currentIndex;
+              const isCurrent = !isException && index === currentIndex;
+              const StageIcon = stage.icon;
+
+              return (
+                <div 
+                  key={stage.key} 
+                  className="flex items-center gap-4 relative"
+                  data-testid={`mobile-progress-stage-${stage.key}`}
+                >
+                  {/* Icon Circle */}
+                  <div
+                    className={`absolute -left-5 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${
+                      isCompleted
+                        ? "bg-emerald-500 border-emerald-500 text-white"
+                        : isCurrent
+                        ? "bg-blue-500 border-blue-500 text-white"
+                        : isException && index === 0
+                        ? "bg-red-500 border-red-500 text-white"
+                        : "bg-white border-slate-300 text-slate-400"
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <CheckCircle2 className="w-3 h-3" />
+                    ) : (
+                      <StageIcon className="w-3 h-3" />
+                    )}
+                  </div>
+                  
+                  {/* Label */}
+                  <span
+                    className={`text-sm font-medium ${
+                      isCompleted
+                        ? "text-emerald-600"
+                        : isCurrent
+                        ? "text-blue-600"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    {stage.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Exception Warning */}
+      {isException && (
+        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-sm flex items-center gap-2 text-red-700">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+          <span className="text-sm font-medium">
+            Exception: There's an issue with this shipment. Please contact support.
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function HomePage() {
   const [trackingNumber, setTrackingNumber] = useState("");
