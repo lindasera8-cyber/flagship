@@ -95,6 +95,20 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     return user
 
 
+async def get_admin_user(current_user: dict = Depends(get_current_user)):
+    """Verify that the current user has admin role"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=403, 
+            detail="Access denied. Admin privileges required."
+        )
+    return current_user
+
+
+# Valid roles
+VALID_ROLES = ["admin", "user"]
+
+
 # Auth Models
 class UserRegister(BaseModel):
     email: str
