@@ -363,6 +363,7 @@ function ShipmentsList() {
 // Create/Edit Shipment Form Component
 function ShipmentForm({ mode = "create" }) {
   const navigate = useNavigate();
+  const { getAuthHeaders } = useAuth();
   const [loading, setLoading] = useState(false);
   const [fetchingData, setFetchingData] = useState(mode === "edit");
   const [formData, setFormData] = useState({
@@ -387,7 +388,9 @@ function ShipmentForm({ mode = "create" }) {
       const fetchShipment = async () => {
         try {
           setFetchingData(true);
-          const response = await axios.get(`${API}/shipments/${shipmentId}`);
+          const response = await axios.get(`${API}/shipments/${shipmentId}`, {
+            headers: getAuthHeaders(),
+          });
           setFormData({
             tracking_number: response.data.tracking_number || "",
             sender_name: response.data.sender_name || "",
@@ -434,12 +437,16 @@ function ShipmentForm({ mode = "create" }) {
       }
 
       if (mode === "create") {
-        await axios.post(`${API}/shipments`, payload);
+        await axios.post(`${API}/shipments`, payload, {
+          headers: getAuthHeaders(),
+        });
         toast.success("Shipment created successfully");
       } else {
         // Remove tracking_number from update (can't change)
         delete payload.tracking_number;
-        await axios.put(`${API}/shipments/${shipmentId}`, payload);
+        await axios.put(`${API}/shipments/${shipmentId}`, payload, {
+          headers: getAuthHeaders(),
+        });
         toast.success("Shipment updated successfully");
       }
       navigate("/admin");
