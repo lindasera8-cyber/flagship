@@ -1,11 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
-import { Package, Phone, Menu, X } from "lucide-react";
+import { Package, Phone, Menu, X, LogIn, Settings } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   const navItems = [
     { name: "Track Shipment", href: "/", icon: Package },
@@ -53,6 +55,31 @@ export default function Header() {
                 {item.name}
               </Link>
             ))}
+            
+            {/* Admin/Login Link */}
+            {isAuthenticated ? (
+              <Link
+                to="/admin"
+                data-testid="nav-admin"
+                className={`flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 ${
+                  location.pathname.startsWith("/admin")
+                    ? "bg-secondary text-white"
+                    : "bg-secondary/80 text-white hover:bg-secondary"
+                }`}
+              >
+                <Settings className="w-4 h-4" />
+                Admin Panel
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                data-testid="nav-login"
+                className="flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 bg-secondary/80 text-white hover:bg-secondary"
+              >
+                <LogIn className="w-4 h-4" />
+                Admin Login
+              </Link>
+            )}
           </nav>
 
           {/* Mobile Menu Button */}
@@ -86,6 +113,29 @@ export default function Header() {
                 {item.name}
               </Link>
             ))}
+            
+            {/* Mobile Admin/Login Link */}
+            {isAuthenticated ? (
+              <Link
+                to="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                data-testid="mobile-nav-admin"
+                className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-secondary/20 text-secondary mt-2"
+              >
+                <Settings className="w-5 h-5" />
+                Admin Panel
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                data-testid="mobile-nav-login"
+                className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-secondary/20 text-secondary mt-2"
+              >
+                <LogIn className="w-5 h-5" />
+                Admin Login
+              </Link>
+            )}
           </nav>
         )}
       </div>
