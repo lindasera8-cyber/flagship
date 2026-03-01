@@ -370,8 +370,13 @@ class FCXAuthAPITester:
             self.test_get_shipment_by_id_protected(shipment_id)
             self.test_track_shipment_public(shipment_id)  # Public endpoint
             self.test_delete_shipment_protected(shipment_id)
+            
+            # Test progress tracker specific tracking numbers
+            self.test_progress_tracker_tracking_numbers()
         else:
             print("⚠️ Login failed, skipping protected endpoint tests")
+            # Still test progress tracker tracking numbers as they are public
+            self.test_progress_tracker_tracking_numbers()
             
         # Final cleanup
         self.cleanup_created_shipments()
