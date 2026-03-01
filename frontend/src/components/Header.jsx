@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Package, Phone, Menu, X, LogIn, Settings } from "lucide-react";
+import { Package, Phone, Menu, X, LogIn, Settings, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -7,10 +7,10 @@ import { useAuth } from "@/context/AuthContext";
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, user, logout } = useAuth();
 
   const navItems = [
-    { name: "Track Shipment", href: "/", icon: Package },
+    { name: "Home", href: "/", icon: Package },
     { name: "Contact Support", href: "/contact", icon: Phone },
   ];
 
@@ -61,26 +61,41 @@ export default function Header() {
               <Link
                 to="/admin"
                 data-testid="nav-admin"
-                className={`flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ${
                   location.pathname.startsWith("/admin")
                     ? "bg-secondary text-white"
-                    : "bg-secondary/80 text-white hover:bg-secondary"
+                    : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
               >
                 <Settings className="w-4 h-4" />
                 Admin Panel
               </Link>
             )}
-            
-            {/* Login Link - only show when not authenticated */}
-            {!isAuthenticated && (
+
+            {/* Auth section */}
+            {isAuthenticated ? (
+              <div className="flex items-center gap-2 ml-2">
+                <span className="text-slate-400 text-sm hidden lg:block">
+                  {user?.name}
+                </span>
+                <Button
+                  onClick={logout}
+                  variant="ghost"
+                  className="text-slate-300 hover:text-white hover:bg-white/10"
+                  data-testid="nav-logout"
+                >
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+              </div>
+            ) : (
               <Link
                 to="/login"
                 data-testid="nav-login"
-                className="flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 bg-secondary/80 text-white hover:bg-secondary"
+                className="flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 bg-blue-600 text-white hover:bg-blue-700"
               >
-                <LogIn className="w-4 h-4" />
-                Admin Login
+                <UserPlus className="w-4 h-4" />
+                Login / Sign Up
               </Link>
             )}
           </nav>
@@ -123,25 +138,44 @@ export default function Header() {
                 to="/admin"
                 onClick={() => setMobileMenuOpen(false)}
                 data-testid="mobile-nav-admin"
-                className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-secondary/20 text-secondary mt-2"
+                className="flex items-center gap-3 px-4 py-3 font-medium transition-colors text-slate-300 hover:text-white hover:bg-white/5"
               >
                 <Settings className="w-5 h-5" />
                 Admin Panel
               </Link>
             )}
-            
-            {/* Mobile Login Link - only when not authenticated */}
-            {!isAuthenticated && (
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                data-testid="mobile-nav-login"
-                className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-secondary/20 text-secondary mt-2"
-              >
-                <LogIn className="w-5 h-5" />
-                Admin Login
-              </Link>
-            )}
+
+            {/* Mobile Auth section */}
+            <div className="border-t border-white/10 mt-2 pt-2">
+              {isAuthenticated ? (
+                <>
+                  <div className="px-4 py-2 text-slate-400 text-sm">
+                    Signed in as {user?.name}
+                  </div>
+                  <button
+                    onClick={() => {
+                      logout();
+                      setMobileMenuOpen(false);
+                    }}
+                    data-testid="mobile-nav-logout"
+                    className="flex items-center gap-3 px-4 py-3 font-medium text-red-400 hover:text-red-300 w-full"
+                  >
+                    <LogIn className="w-5 h-5" />
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  data-testid="mobile-nav-login"
+                  className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-blue-600/20 text-blue-400"
+                >
+                  <UserPlus className="w-5 h-5" />
+                  Login / Sign Up
+                </Link>
+              )}
+            </div>
           </nav>
         )}
       </div>
