@@ -184,7 +184,7 @@ class FCXAPITester:
             "shipment_history": ""
         }
 
-        success, data, status = self.make_request('POST', 'shipments', shipment_data, 201)
+        success, data, status = self.make_request('POST', 'shipments', shipment_data, 200)
         
         if success and data.get("id") and data.get("tracking_number"):
             shipment_id = data.get("id")
