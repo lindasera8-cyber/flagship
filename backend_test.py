@@ -157,7 +157,7 @@ class FCXAPITester:
         success, data, status = self.make_request('GET', f'track/{tracking_number}')
         
         if success and data.get("tracking_number") == tracking_number:
-            self.log_test("Track Shipment", True, f"Tracked: {tracking_number}, Status: {data.get('status')}")
+            self.log_test("Track Shipment", True, f"Tracked: {tracking_number}, Status: {data.get('shipment_status')}")
         else:
             self.log_test("Track Shipment", False, f"Status: {status}, Tracking: {tracking_number}, Got: {data}")
 
