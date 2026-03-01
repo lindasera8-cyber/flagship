@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { 
@@ -14,16 +14,20 @@ import {
   Ship, 
   Calendar,
   AlertCircle,
-  X,
   PackageCheck,
   Building2,
-  CircleDot
+  CircleDot,
+  Shield,
+  Headphones,
+  Zap,
+  Lock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -64,15 +68,15 @@ const progressStages = [
 const getProgressIndex = (status) => {
   switch (status) {
     case "Pending":
-      return 0; // Shipment Created
+      return 0;
     case "In Transit":
-      return 2; // In Transit
+      return 2;
     case "Out for Delivery":
-      return 4; // Out for Delivery
+      return 4;
     case "Delivered":
-      return 5; // Delivered
+      return 5;
     case "Exception":
-      return -1; // Exception state
+      return -1;
     default:
       return 0;
   }
@@ -88,10 +92,7 @@ function ShipmentProgressTracker({ status }) {
       {/* Desktop Progress Tracker */}
       <div className="hidden md:block">
         <div className="relative">
-          {/* Progress Line Background */}
           <div className="absolute top-6 left-0 right-0 h-1 bg-slate-200 rounded-full" />
-          
-          {/* Progress Line Fill */}
           <div 
             className={`absolute top-6 left-0 h-1 rounded-full transition-all duration-500 ${
               isException ? "bg-red-500" : "bg-emerald-500"
@@ -102,13 +103,10 @@ function ShipmentProgressTracker({ status }) {
                 : `${Math.min((currentIndex / (progressStages.length - 1)) * 100, 100)}%` 
             }}
           />
-          
-          {/* Stage Icons */}
           <div className="relative flex justify-between">
             {progressStages.map((stage, index) => {
               const isCompleted = !isException && index < currentIndex;
               const isCurrent = !isException && index === currentIndex;
-              const isPending = isException || index > currentIndex;
               const StageIcon = stage.icon;
 
               return (
@@ -117,7 +115,6 @@ function ShipmentProgressTracker({ status }) {
                   className="flex flex-col items-center"
                   data-testid={`progress-stage-${stage.key}`}
                 >
-                  {/* Icon Circle */}
                   <div
                     className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
                       isCompleted
@@ -135,8 +132,6 @@ function ShipmentProgressTracker({ status }) {
                       <StageIcon className="w-5 h-5" />
                     )}
                   </div>
-                  
-                  {/* Label */}
                   <span
                     className={`mt-3 text-xs font-medium text-center max-w-[80px] ${
                       isCompleted
@@ -158,10 +153,7 @@ function ShipmentProgressTracker({ status }) {
       {/* Mobile Progress Tracker (Vertical) */}
       <div className="md:hidden">
         <div className="relative pl-8">
-          {/* Vertical Line */}
           <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-slate-200" />
-          
-          {/* Vertical Progress Fill */}
           <div 
             className={`absolute left-3 top-0 w-0.5 transition-all duration-500 ${
               isException ? "bg-red-500" : "bg-emerald-500"
@@ -172,7 +164,6 @@ function ShipmentProgressTracker({ status }) {
                 : `${Math.min((currentIndex / (progressStages.length - 1)) * 100, 100)}%` 
             }}
           />
-          
           <div className="space-y-4">
             {progressStages.map((stage, index) => {
               const isCompleted = !isException && index < currentIndex;
@@ -183,9 +174,7 @@ function ShipmentProgressTracker({ status }) {
                 <div 
                   key={stage.key} 
                   className="flex items-center gap-4 relative"
-                  data-testid={`mobile-progress-stage-${stage.key}`}
                 >
-                  {/* Icon Circle */}
                   <div
                     className={`absolute -left-5 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${
                       isCompleted
@@ -203,8 +192,6 @@ function ShipmentProgressTracker({ status }) {
                       <StageIcon className="w-3 h-3" />
                     )}
                   </div>
-                  
-                  {/* Label */}
                   <span
                     className={`text-sm font-medium ${
                       isCompleted
@@ -223,7 +210,6 @@ function ShipmentProgressTracker({ status }) {
         </div>
       </div>
 
-      {/* Exception Warning */}
       {isException && (
         <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-sm flex items-center gap-2 text-red-700">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -242,6 +228,45 @@ export default function HomePage() {
   const [shipment, setShipment] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const navigate = useNavigate();
+  const { isAuthenticated, setTrackingForLogin, pendingTrackingNumber, consumePendingTracking, getAuthHeaders } = useAuth();
+
+  // Check for pending tracking after authentication
+  useEffect(() => {
+    const fetchPendingTracking = async () => {
+      if (isAuthenticated && pendingTrackingNumber) {
+        const tracking = consumePendingTracking();
+        if (tracking) {
+          setTrackingNumber(tracking);
+          await performTracking(tracking);
+        }
+      }
+    };
+    fetchPendingTracking();
+  }, [isAuthenticated]);
+
+  const performTracking = async (trackingNum) => {
+    setIsLoading(true);
+    setShipment(null);
+    setNotFound(false);
+
+    try {
+      const response = await axios.get(`${API}/track/${trackingNum.trim().toUpperCase()}`, {
+        headers: getAuthHeaders(),
+      });
+      setShipment(response.data);
+      toast.success("Shipment found!");
+    } catch (error) {
+      if (error.response?.status === 404) {
+        setNotFound(true);
+      } else if (error.response?.status === 401) {
+        toast.error("Please log in to track shipments");
+      } else {
+        toast.error("An error occurred while tracking. Please try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleTrack = async (e) => {
     e.preventDefault();
@@ -251,23 +276,16 @@ export default function HomePage() {
       return;
     }
 
-    setIsLoading(true);
-    setShipment(null);
-    setNotFound(false);
-
-    try {
-      const response = await axios.get(`${API}/track/${trackingNumber.trim().toUpperCase()}`);
-      setShipment(response.data);
-      toast.success("Shipment found!");
-    } catch (error) {
-      if (error.response?.status === 404) {
-        setNotFound(true);
-      } else {
-        toast.error("An error occurred while tracking. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
+    // If not authenticated, redirect to login
+    if (!isAuthenticated) {
+      setTrackingForLogin(trackingNumber.trim().toUpperCase());
+      toast.info("Please log in to track your shipment");
+      navigate("/login");
+      return;
     }
+
+    // User is authenticated, perform tracking
+    await performTracking(trackingNumber);
   };
 
   const clearResults = () => {
@@ -296,7 +314,6 @@ export default function HomePage() {
     });
   };
 
-  // Parse history string into array
   const parseHistory = (historyString) => {
     if (!historyString) return [];
     return historyString.split('\n').filter(line => line.trim()).reverse();
@@ -305,26 +322,35 @@ export default function HomePage() {
   const StatusIcon = shipment ? statusIcons[shipment.shipment_status] || Package : Package;
   const ShippingIcon = shipment ? shippingMethodIcons[shipment.shipping_method] || Truck : Truck;
 
-  const features = [
+  // Professional features for below tracking section
+  const professionalFeatures = [
     {
-      icon: Package,
-      title: "Easy Tracking",
-      description: "Enter your tracking number to get instant updates on your shipment status.",
-    },
-    {
-      icon: Truck,
-      title: "Real-time Updates",
-      description: "Get live updates as your package moves through our global network.",
+      icon: Shield,
+      title: "Secure Global Delivery",
+      description: "End-to-end encryption and secure handling for all shipments worldwide.",
+      color: "text-emerald-500",
+      bgColor: "bg-emerald-50",
     },
     {
       icon: MapPin,
-      title: "Location History",
-      description: "View the complete journey of your shipment from origin to destination.",
+      title: "Real-Time Tracking",
+      description: "Live updates and GPS tracking for complete visibility of your packages.",
+      color: "text-blue-500",
+      bgColor: "bg-blue-50",
     },
     {
-      icon: CheckCircle2,
-      title: "Delivery Confirmation",
-      description: "Receive confirmation when your package has been successfully delivered.",
+      icon: Headphones,
+      title: "24/7 Customer Support",
+      description: "Round-the-clock assistance from our dedicated support team.",
+      color: "text-emerald-500",
+      bgColor: "bg-emerald-50",
+    },
+    {
+      icon: Zap,
+      title: "Fast & Reliable Shipping",
+      description: "Express delivery options with guaranteed on-time arrival.",
+      color: "text-blue-500",
+      bgColor: "bg-blue-50",
     },
   ];
 
@@ -379,8 +405,41 @@ export default function HomePage() {
                     )}
                   </Button>
                 </div>
+                
+                {/* Login hint for unauthenticated users */}
+                {!isAuthenticated && (
+                  <p className="mt-4 text-slate-400 text-sm flex items-center justify-center gap-2">
+                    <Lock className="w-4 h-4" />
+                    You'll need to log in to view tracking details
+                  </p>
+                )}
               </div>
             </form>
+          </div>
+        </div>
+      </section>
+
+      {/* Professional Features Section */}
+      <section className="py-16 md:py-20 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {professionalFeatures.map((feature, index) => (
+              <div
+                key={feature.title}
+                className="text-center p-6 rounded-sm hover:shadow-md transition-shadow duration-300"
+                data-testid={`pro-feature-${index}`}
+              >
+                <div className={`w-14 h-14 ${feature.bgColor} rounded-full flex items-center justify-center mx-auto mb-4`}>
+                  <feature.icon className={`w-7 h-7 ${feature.color}`} />
+                </div>
+                <h3 className="font-heading font-bold text-lg text-primary mb-2">
+                  {feature.title}
+                </h3>
+                <p className="text-slate-500 text-sm leading-relaxed">
+                  {feature.description}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -415,7 +474,6 @@ export default function HomePage() {
             {/* Shipment Details Card */}
             {shipment && (
               <div className="space-y-6">
-                {/* Header with Tracking Number and Status */}
                 <Card className="border-l-4 border-l-secondary overflow-hidden" data-testid="shipment-card">
                   <CardHeader className="bg-white border-b border-slate-100">
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -543,9 +601,7 @@ export default function HomePage() {
                   <CardContent>
                     {parseHistory(shipment.shipment_history).length > 0 ? (
                       <div className="relative">
-                        {/* Timeline line */}
                         <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200" />
-                        
                         <div className="space-y-4">
                           {parseHistory(shipment.shipment_history).map((entry, index) => (
                             <div
@@ -553,13 +609,11 @@ export default function HomePage() {
                               className="relative pl-10"
                               data-testid={`history-entry-${index}`}
                             >
-                              {/* Timeline dot */}
                               <div className={`absolute left-2 top-2 w-4 h-4 rounded-full border-2 ${
                                 index === 0 
                                   ? "bg-secondary border-secondary" 
                                   : "bg-white border-slate-300"
                               }`} />
-                              
                               <div className={`p-4 rounded-sm ${
                                 index === 0 
                                   ? "bg-secondary/5 border border-secondary/20" 
@@ -581,7 +635,6 @@ export default function HomePage() {
                   </CardContent>
                 </Card>
 
-                {/* Clear/Track Another Button */}
                 <div className="text-center">
                   <Button
                     onClick={clearResults}
@@ -598,43 +651,8 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Features Section */}
-      <section className="py-16 md:py-24 bg-slate-50 grid-pattern">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12 md:mb-16">
-            <h2 className="font-heading text-3xl md:text-4xl font-bold text-primary mb-4">
-              Why Choose Flagship Couriers?
-            </h2>
-            <p className="text-slate-600 max-w-2xl mx-auto">
-              We provide comprehensive shipment tracking services to keep you informed every step of the way.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-            {features.map((feature, index) => (
-              <div
-                key={feature.title}
-                className="bg-white p-6 rounded-sm shadow-sm border border-slate-100 hover:shadow-md hover:border-slate-200 transition-all duration-300"
-                style={{ animationDelay: `${index * 100}ms` }}
-                data-testid={`feature-${index}`}
-              >
-                <div className="w-12 h-12 bg-secondary/10 rounded-sm flex items-center justify-center mb-4">
-                  <feature.icon className="w-6 h-6 text-secondary" />
-                </div>
-                <h3 className="font-heading font-bold text-lg text-primary mb-2">
-                  {feature.title}
-                </h3>
-                <p className="text-slate-600 text-sm">
-                  {feature.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* CTA Section */}
-      <section className="py-16 md:py-20 bg-white">
+      <section className="py-16 md:py-20 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-primary rounded-sm p-8 md:p-12 text-center">
             <h2 className="font-heading text-2xl md:text-3xl font-bold text-white mb-4">
