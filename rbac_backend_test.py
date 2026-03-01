@@ -194,7 +194,7 @@ class RBACBackendTester:
         result = self.make_request('POST', '/shipments', token=self.admin_token, data=test_shipment, expected_status=200)
         
         created_shipment_id = None
-        if result['status_code'] == 201:
+        if result['status_code'] == 200:
             created_shipment_id = result['data'].get('id')
             tracking_num = result['data'].get('tracking_number')
             self.log_test(
