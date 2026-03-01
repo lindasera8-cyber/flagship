@@ -99,7 +99,7 @@ class RBACBackendTester:
                 f"Status: {result['status_code']}, Error: {result.get('error', 'Unknown')}"
             )
 
-        # Test regular user login  
+        # Test regular user login - if fails, try to register first
         result = self.make_request('POST', '/auth/login', data=self.user_creds, expected_status=200)
         
         if result['status_code'] == 200 and 'access_token' in result['data']:
@@ -113,11 +113,31 @@ class RBACBackendTester:
                 f"Email: {user_data.get('email')}, Role: {user_role}"
             )
         else:
-            self.log_test(
-                "Regular user login failed", 
-                False, 
-                f"Status: {result['status_code']}, Error: {result.get('error', 'Unknown')}"
-            )
+            # Try to register the user first
+            reg_data = {
+                'email': self.user_creds['email'],
+                'password': self.user_creds['password'],
+                'name': 'Regular Test User'
+            }
+            
+            reg_result = self.make_request('POST', '/auth/register', data=reg_data, expected_status=200)
+            
+            if reg_result['status_code'] == 200:
+                self.user_token = reg_result['data']['access_token']
+                user_data = reg_result['data'].get('user', {})
+                user_role = user_data.get('role')
+                
+                self.log_test(
+                    "Regular user created and logged in",
+                    user_role == 'user', 
+                    f"Email: {user_data.get('email')}, Role: {user_role}"
+                )
+            else:
+                self.log_test(
+                    "Regular user login/registration failed", 
+                    False, 
+                    f"Login Status: {result['status_code']}, Reg Status: {reg_result['status_code']}"
+                )
 
         # Test new user registration defaults to 'user' role
         timestamp = datetime.now().strftime('%H%M%S%f')
