@@ -16,13 +16,22 @@ class FCXRBACAPITester:
         self.api_url = f"{base_url}/api"
         self.tests_run = 0
         self.tests_passed = 0
-        self.auth_token = None
-        self.test_user = {
-            "email": "test@fcx.com",
-            "password": "test123456",
-            "name": "Test User"
+        self.admin_token = None
+        self.user_token = None
+        self.failed_tests = []
+        
+        # Test credentials from requirements
+        self.admin_creds = {
+            "email": "admin@fcx.com", 
+            "password": "admin123"
         }
-        self.created_shipments = []  # Track created shipments for cleanup
+        self.user_creds = {
+            "email": "regulartest@test.com",
+            "password": "test123456",
+            "name": "Regular Test"
+        }
+        self.valid_tracking = "FCX-N2O1-7YSI-BQ68"
+        self.created_shipments = []
 
     def log_test(self, name: str, success: bool, details: str = ""):
         """Log test results"""
