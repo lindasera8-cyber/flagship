@@ -13,6 +13,23 @@ Create a professional shipment tracking website for a logistics company called "
 - **Database**: MongoDB
 - **Fonts**: Barlow (headings), Manrope (body), JetBrains Mono (tracking numbers)
 
+## Database Schema - Shipments Collection
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| tracking_number | text | Yes (unique) | Auto-generated FCX-XXXX-XXXX-XXXX format |
+| sender_name | text | Yes | Sender's name |
+| receiver_name | text | Yes | Receiver's name |
+| receiver_address | text | Yes | Full delivery address |
+| origin_country | text | Yes | Country of origin |
+| destination_country | text | Yes | Destination country |
+| current_location | text | No | Current shipment location |
+| shipment_status | text | Yes | Pending/In Transit/Out for Delivery/Delivered/Exception |
+| shipment_weight | number | Yes | Weight in kg |
+| shipping_method | text | Yes | Air/Sea/Road |
+| estimated_delivery_date | date | No | Expected delivery date |
+| last_updated | datetime | Auto | Timestamp of last update |
+| shipment_history | long text | Auto | Format: [timestamp] Status - Location: Description |
+
 ## User Personas
 1. **Customer** - Tracks shipments using tracking number
 2. **Admin** - Manages shipments (CRUD), updates status, adds history entries
