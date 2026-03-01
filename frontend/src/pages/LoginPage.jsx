@@ -106,12 +106,14 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3">
-            <div className="w-12 h-12 bg-secondary rounded-sm flex items-center justify-center">
-              <Package className="w-7 h-7 text-white" />
-            </div>
+            <img 
+              src="/images/logo.jpg" 
+              alt="Flagship Couriers" 
+              className="w-12 h-12 rounded-sm object-contain bg-white"
+            />
             <div className="text-left">
-              <span className="font-heading font-bold text-white text-2xl block">FCX</span>
-              <span className="text-white/60 text-sm">Flagship Couriers</span>
+              <span className="font-heading font-bold text-white text-2xl block">FLAGSHIP</span>
+              <span className="text-white/60 text-sm">Couriers</span>
             </div>
           </div>
         </div>
