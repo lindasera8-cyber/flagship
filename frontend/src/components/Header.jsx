@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
 
   const navItems = [
     { name: "Track Shipment", href: "/", icon: Package },
@@ -56,8 +56,8 @@ export default function Header() {
               </Link>
             ))}
             
-            {/* Admin/Login Link */}
-            {isAuthenticated ? (
+            {/* Admin Panel Link - only show to admin users */}
+            {isAdmin && (
               <Link
                 to="/admin"
                 data-testid="nav-admin"
@@ -70,7 +70,10 @@ export default function Header() {
                 <Settings className="w-4 h-4" />
                 Admin Panel
               </Link>
-            ) : (
+            )}
+            
+            {/* Login Link - only show when not authenticated */}
+            {!isAuthenticated && (
               <Link
                 to="/login"
                 data-testid="nav-login"
