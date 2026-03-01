@@ -334,8 +334,8 @@ async def update_shipment(shipment_id: str, update_data: ShipmentUpdate, current
 
 
 @api_router.post("/shipments/{shipment_id}/history", response_model=Shipment)
-async def add_history_entry(shipment_id: str, status: str, location: str, description: str):
-    """Add a history entry to a shipment"""
+async def add_history_entry(shipment_id: str, status: str, location: str, description: str, current_user: dict = Depends(get_current_user)):
+    """Add a history entry to a shipment (protected)"""
     existing = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Shipment not found")
