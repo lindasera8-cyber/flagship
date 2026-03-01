@@ -72,6 +72,8 @@ Create a professional shipment tracking website for a logistics company called "
 - ProtectedRoute component for route guarding
 - Admin sidebar shows user info and logout button
 - Token stored in localStorage
+- **Added "Admin Login" button to homepage header**
+- Header dynamically shows "Admin Panel" when logged in
 
 ### Backend Auth Endpoints
 - `POST /api/auth/register` - Register new user
