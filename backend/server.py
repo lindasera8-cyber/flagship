@@ -261,8 +261,8 @@ async def track_shipment(tracking_number: str):
 
 
 @api_router.post("/shipments", response_model=Shipment)
-async def create_shipment(shipment_data: ShipmentCreate):
-    """Create a new shipment"""
+async def create_shipment(shipment_data: ShipmentCreate, current_user: dict = Depends(get_current_user)):
+    """Create a new shipment (protected)"""
     if shipment_data.shipment_status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {VALID_STATUSES}")
     
