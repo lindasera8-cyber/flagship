@@ -11,12 +11,16 @@ import {
   Trash2,
   Eye,
   Search,
-  ChevronRight,
   X,
+  Plane,
+  Ship,
+  Globe,
+  MapPin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -41,12 +45,14 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const STATUSES = ["Pending", "In Transit", "Out for Delivery", "Delivered", "Exception"];
+const SHIPPING_METHODS = ["Air", "Sea", "Road"];
 
 const statusColors = {
   Pending: "bg-amber-100 text-amber-700",
@@ -54,6 +60,12 @@ const statusColors = {
   "Out for Delivery": "bg-indigo-100 text-indigo-700",
   Delivered: "bg-emerald-100 text-emerald-700",
   Exception: "bg-red-100 text-red-700",
+};
+
+const shippingMethodIcons = {
+  Air: Plane,
+  Sea: Ship,
+  Road: Truck,
 };
 
 // Sidebar Component
@@ -153,9 +165,14 @@ function ShipmentsList() {
   const filteredShipments = shipments.filter(
     (s) =>
       s.tracking_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.recipient_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.receiver_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.sender_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const ShippingIcon = ({ method }) => {
+    const Icon = shippingMethodIcons[method] || Truck;
+    return <Icon className="w-4 h-4" />;
+  };
 
   return (
     <div>
@@ -178,7 +195,7 @@ function ShipmentsList() {
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
         <Input
           type="text"
-          placeholder="Search by tracking number, sender or recipient..."
+          placeholder="Search by tracking number, sender or receiver..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="h-12 pl-12 bg-white border-slate-200"
@@ -195,22 +212,23 @@ function ShipmentsList() {
                 <TableRow className="bg-slate-50">
                   <TableHead className="font-heading font-bold">Tracking #</TableHead>
                   <TableHead className="font-heading font-bold">Sender</TableHead>
-                  <TableHead className="font-heading font-bold">Recipient</TableHead>
+                  <TableHead className="font-heading font-bold">Receiver</TableHead>
+                  <TableHead className="font-heading font-bold">Route</TableHead>
+                  <TableHead className="font-heading font-bold">Method</TableHead>
                   <TableHead className="font-heading font-bold">Status</TableHead>
-                  <TableHead className="font-heading font-bold">Location</TableHead>
                   <TableHead className="font-heading font-bold text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
+                    <TableCell colSpan={7} className="text-center py-8">
                       Loading shipments...
                     </TableCell>
                   </TableRow>
                 ) : filteredShipments.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={7} className="text-center py-8 text-slate-500">
                       No shipments found
                     </TableCell>
                   </TableRow>
@@ -221,17 +239,25 @@ function ShipmentsList() {
                         {shipment.tracking_number}
                       </TableCell>
                       <TableCell>{shipment.sender_name}</TableCell>
-                      <TableCell>{shipment.recipient_name}</TableCell>
+                      <TableCell>{shipment.receiver_name}</TableCell>
+                      <TableCell className="text-slate-600 text-sm">
+                        {shipment.origin_country} → {shipment.destination_country}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                          <ShippingIcon method={shipment.shipping_method} />
+                          {shipment.shipping_method}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         <span
                           className={`inline-flex items-center px-2 py-1 rounded-sm text-xs font-semibold ${
-                            statusColors[shipment.status]
+                            statusColors[shipment.shipment_status]
                           }`}
                         >
-                          {shipment.status}
+                          {shipment.shipment_status}
                         </span>
                       </TableCell>
-                      <TableCell className="text-slate-600">{shipment.current_location}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button
@@ -303,19 +329,18 @@ function ShipmentForm({ mode = "create" }) {
   const [loading, setLoading] = useState(false);
   const [fetchingData, setFetchingData] = useState(mode === "edit");
   const [formData, setFormData] = useState({
+    tracking_number: "",
     sender_name: "",
-    sender_address: "",
-    sender_city: "",
-    sender_country: "",
-    recipient_name: "",
-    recipient_address: "",
-    recipient_city: "",
-    recipient_country: "",
-    package_weight: "",
-    package_description: "",
-    status: "Pending",
+    receiver_name: "",
+    receiver_address: "",
+    origin_country: "",
+    destination_country: "",
     current_location: "",
-    estimated_delivery: "",
+    shipment_status: "Pending",
+    shipment_weight: "",
+    shipping_method: "Air",
+    estimated_delivery_date: "",
+    shipment_history: "",
   });
 
   const shipmentId = window.location.pathname.split("/").pop();
@@ -327,19 +352,18 @@ function ShipmentForm({ mode = "create" }) {
           setFetchingData(true);
           const response = await axios.get(`${API}/shipments/${shipmentId}`);
           setFormData({
+            tracking_number: response.data.tracking_number || "",
             sender_name: response.data.sender_name || "",
-            sender_address: response.data.sender_address || "",
-            sender_city: response.data.sender_city || "",
-            sender_country: response.data.sender_country || "",
-            recipient_name: response.data.recipient_name || "",
-            recipient_address: response.data.recipient_address || "",
-            recipient_city: response.data.recipient_city || "",
-            recipient_country: response.data.recipient_country || "",
-            package_weight: response.data.package_weight?.toString() || "",
-            package_description: response.data.package_description || "",
-            status: response.data.status || "Pending",
+            receiver_name: response.data.receiver_name || "",
+            receiver_address: response.data.receiver_address || "",
+            origin_country: response.data.origin_country || "",
+            destination_country: response.data.destination_country || "",
             current_location: response.data.current_location || "",
-            estimated_delivery: response.data.estimated_delivery || "",
+            shipment_status: response.data.shipment_status || "Pending",
+            shipment_weight: response.data.shipment_weight?.toString() || "",
+            shipping_method: response.data.shipping_method || "Air",
+            estimated_delivery_date: response.data.estimated_delivery_date || "",
+            shipment_history: response.data.shipment_history || "",
           });
         } catch (error) {
           toast.error("Failed to fetch shipment");
@@ -364,13 +388,20 @@ function ShipmentForm({ mode = "create" }) {
     try {
       const payload = {
         ...formData,
-        package_weight: parseFloat(formData.package_weight) || 0,
+        shipment_weight: parseFloat(formData.shipment_weight) || 0,
       };
+
+      // Remove tracking_number for create if empty (auto-generate)
+      if (mode === "create" && !payload.tracking_number) {
+        delete payload.tracking_number;
+      }
 
       if (mode === "create") {
         await axios.post(`${API}/shipments`, payload);
         toast.success("Shipment created successfully");
       } else {
+        // Remove tracking_number from update (can't change)
+        delete payload.tracking_number;
         await axios.put(`${API}/shipments/${shipmentId}`, payload);
         toast.success("Shipment updated successfully");
       }
@@ -398,12 +429,32 @@ function ShipmentForm({ mode = "create" }) {
 
       <form onSubmit={handleSubmit} data-testid="shipment-form">
         <div className="grid md:grid-cols-2 gap-6">
-          {/* Sender Info */}
+          {/* Tracking & Basic Info */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-heading text-lg">Sender Information</CardTitle>
+              <CardTitle className="font-heading text-lg">Tracking Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {mode === "create" && (
+                <div>
+                  <Label htmlFor="tracking_number">Tracking Number (auto-generated if empty)</Label>
+                  <Input
+                    id="tracking_number"
+                    name="tracking_number"
+                    value={formData.tracking_number}
+                    onChange={handleChange}
+                    placeholder="Leave empty for auto-generation"
+                    className="mt-1 font-mono"
+                    data-testid="tracking-number-input"
+                  />
+                </div>
+              )}
+              {mode === "edit" && (
+                <div>
+                  <Label>Tracking Number</Label>
+                  <p className="font-mono text-lg font-bold text-primary mt-1">{formData.tracking_number}</p>
+                </div>
+              )}
               <div>
                 <Label htmlFor="sender_name">Sender Name *</Label>
                 <Input
@@ -417,131 +468,118 @@ function ShipmentForm({ mode = "create" }) {
                 />
               </div>
               <div>
-                <Label htmlFor="sender_address">Address *</Label>
+                <Label htmlFor="origin_country">Origin Country *</Label>
                 <Input
-                  id="sender_address"
-                  name="sender_address"
-                  value={formData.sender_address}
+                  id="origin_country"
+                  name="origin_country"
+                  value={formData.origin_country}
                   onChange={handleChange}
                   required
                   className="mt-1"
-                  data-testid="sender-address-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="sender_city">City *</Label>
-                <Input
-                  id="sender_city"
-                  name="sender_city"
-                  value={formData.sender_city}
-                  onChange={handleChange}
-                  required
-                  className="mt-1"
-                  data-testid="sender-city-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="sender_country">Country *</Label>
-                <Input
-                  id="sender_country"
-                  name="sender_country"
-                  value={formData.sender_country}
-                  onChange={handleChange}
-                  required
-                  className="mt-1"
-                  data-testid="sender-country-input"
+                  data-testid="origin-country-input"
                 />
               </div>
             </CardContent>
           </Card>
 
-          {/* Recipient Info */}
+          {/* Receiver Info */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-heading text-lg">Recipient Information</CardTitle>
+              <CardTitle className="font-heading text-lg">Receiver Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="recipient_name">Recipient Name *</Label>
+                <Label htmlFor="receiver_name">Receiver Name *</Label>
                 <Input
-                  id="recipient_name"
-                  name="recipient_name"
-                  value={formData.recipient_name}
+                  id="receiver_name"
+                  name="receiver_name"
+                  value={formData.receiver_name}
                   onChange={handleChange}
                   required
                   className="mt-1"
-                  data-testid="recipient-name-input"
+                  data-testid="receiver-name-input"
                 />
               </div>
               <div>
-                <Label htmlFor="recipient_address">Address *</Label>
+                <Label htmlFor="receiver_address">Receiver Address *</Label>
                 <Input
-                  id="recipient_address"
-                  name="recipient_address"
-                  value={formData.recipient_address}
+                  id="receiver_address"
+                  name="receiver_address"
+                  value={formData.receiver_address}
                   onChange={handleChange}
                   required
                   className="mt-1"
-                  data-testid="recipient-address-input"
+                  data-testid="receiver-address-input"
                 />
               </div>
               <div>
-                <Label htmlFor="recipient_city">City *</Label>
+                <Label htmlFor="destination_country">Destination Country *</Label>
                 <Input
-                  id="recipient_city"
-                  name="recipient_city"
-                  value={formData.recipient_city}
+                  id="destination_country"
+                  name="destination_country"
+                  value={formData.destination_country}
                   onChange={handleChange}
                   required
                   className="mt-1"
-                  data-testid="recipient-city-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="recipient_country">Country *</Label>
-                <Input
-                  id="recipient_country"
-                  name="recipient_country"
-                  value={formData.recipient_country}
-                  onChange={handleChange}
-                  required
-                  className="mt-1"
-                  data-testid="recipient-country-input"
+                  data-testid="destination-country-input"
                 />
               </div>
             </CardContent>
           </Card>
 
-          {/* Package Info */}
+          {/* Shipment Details */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-heading text-lg">Package Details</CardTitle>
+              <CardTitle className="font-heading text-lg">Shipment Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="package_description">Description *</Label>
+                <Label htmlFor="shipment_weight">Weight (kg) *</Label>
                 <Input
-                  id="package_description"
-                  name="package_description"
-                  value={formData.package_description}
-                  onChange={handleChange}
-                  required
-                  className="mt-1"
-                  data-testid="package-description-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="package_weight">Weight (kg) *</Label>
-                <Input
-                  id="package_weight"
-                  name="package_weight"
+                  id="shipment_weight"
+                  name="shipment_weight"
                   type="number"
                   step="0.1"
-                  value={formData.package_weight}
+                  value={formData.shipment_weight}
                   onChange={handleChange}
                   required
                   className="mt-1"
-                  data-testid="package-weight-input"
+                  data-testid="shipment-weight-input"
+                />
+              </div>
+              <div>
+                <Label htmlFor="shipping_method">Shipping Method *</Label>
+                <Select
+                  value={formData.shipping_method}
+                  onValueChange={(value) => setFormData((prev) => ({ ...prev, shipping_method: value }))}
+                >
+                  <SelectTrigger className="mt-1" data-testid="shipping-method-select">
+                    <SelectValue placeholder="Select method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SHIPPING_METHODS.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        <span className="flex items-center gap-2">
+                          {method === "Air" && <Plane className="w-4 h-4" />}
+                          {method === "Sea" && <Ship className="w-4 h-4" />}
+                          {method === "Road" && <Truck className="w-4 h-4" />}
+                          {method}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="estimated_delivery_date">Estimated Delivery Date</Label>
+                <Input
+                  id="estimated_delivery_date"
+                  name="estimated_delivery_date"
+                  type="date"
+                  value={formData.estimated_delivery_date}
+                  onChange={handleChange}
+                  className="mt-1"
+                  data-testid="estimated-delivery-input"
                 />
               </div>
             </CardContent>
@@ -550,14 +588,14 @@ function ShipmentForm({ mode = "create" }) {
           {/* Status Info */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-heading text-lg">Shipment Status</CardTitle>
+              <CardTitle className="font-heading text-lg">Status & Location</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="status">Status *</Label>
+                <Label htmlFor="shipment_status">Status *</Label>
                 <Select
-                  value={formData.status}
-                  onValueChange={(value) => setFormData((prev) => ({ ...prev, status: value }))}
+                  value={formData.shipment_status}
+                  onValueChange={(value) => setFormData((prev) => ({ ...prev, shipment_status: value }))}
                 >
                   <SelectTrigger className="mt-1" data-testid="status-select">
                     <SelectValue placeholder="Select status" />
@@ -579,23 +617,38 @@ function ShipmentForm({ mode = "create" }) {
                   value={formData.current_location}
                   onChange={handleChange}
                   className="mt-1"
+                  placeholder="e.g., London Distribution Center"
                   data-testid="current-location-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="estimated_delivery">Estimated Delivery</Label>
-                <Input
-                  id="estimated_delivery"
-                  name="estimated_delivery"
-                  value={formData.estimated_delivery}
-                  onChange={handleChange}
-                  placeholder="e.g., Dec 25, 2025"
-                  className="mt-1"
-                  data-testid="estimated-delivery-input"
                 />
               </div>
             </CardContent>
           </Card>
+
+          {/* History (Edit mode only) */}
+          {mode === "edit" && (
+            <Card className="md:col-span-2">
+              <CardHeader>
+                <CardTitle className="font-heading text-lg">Shipment History</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <Label htmlFor="shipment_history">History Log</Label>
+                  <Textarea
+                    id="shipment_history"
+                    name="shipment_history"
+                    value={formData.shipment_history}
+                    onChange={handleChange}
+                    className="mt-1 font-mono text-sm h-40"
+                    placeholder="History entries will appear here..."
+                    data-testid="shipment-history-textarea"
+                  />
+                  <p className="text-slate-500 text-xs mt-2">
+                    Format: [timestamp] Status - Location: Description
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Actions */}
@@ -655,15 +708,19 @@ function ViewShipment() {
 
   const handleAddHistory = async () => {
     try {
-      await axios.post(`${API}/shipments/${shipmentId}/history`, historyForm);
-      toast.success("History item added");
+      await axios.post(
+        `${API}/shipments/${shipmentId}/history?status=${encodeURIComponent(historyForm.status)}&location=${encodeURIComponent(historyForm.location)}&description=${encodeURIComponent(historyForm.description)}`
+      );
+      toast.success("History entry added");
       setHistoryDialog(false);
       setHistoryForm({ status: "In Transit", location: "", description: "" });
       fetchShipment();
     } catch (error) {
-      toast.error("Failed to add history item");
+      toast.error("Failed to add history entry");
     }
   };
+
+  const ShippingIcon = shippingMethodIcons[shipment?.shipping_method] || Truck;
 
   if (loading) {
     return (
@@ -676,6 +733,11 @@ function ViewShipment() {
   if (!shipment) {
     return null;
   }
+
+  // Parse history string
+  const historyEntries = shipment.shipment_history
+    ? shipment.shipment_history.split('\n').filter(line => line.trim())
+    : [];
 
   return (
     <div>
@@ -714,14 +776,18 @@ function ViewShipment() {
                 {shipment.tracking_number}
               </p>
             </div>
-            <div>
+            <div className="flex items-center gap-4">
+              <Badge variant="outline" className="flex items-center gap-1 px-3 py-1">
+                <ShippingIcon className="w-4 h-4" />
+                {shipment.shipping_method}
+              </Badge>
               <span
                 className={`inline-flex items-center px-4 py-2 rounded-sm text-sm font-semibold ${
-                  statusColors[shipment.status]
+                  statusColors[shipment.shipment_status]
                 }`}
                 data-testid="admin-shipment-status"
               >
-                {shipment.status}
+                {shipment.shipment_status}
               </span>
             </div>
           </div>
@@ -736,44 +802,46 @@ function ViewShipment() {
           </CardHeader>
           <CardContent>
             <p className="font-semibold">{shipment.sender_name}</p>
-            <p className="text-slate-600">{shipment.sender_address}</p>
-            <p className="text-slate-600">
-              {shipment.sender_city}, {shipment.sender_country}
+            <p className="text-slate-600 flex items-center gap-2 mt-2">
+              <Globe className="w-4 h-4" />
+              {shipment.origin_country}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">Recipient</CardTitle>
+            <CardTitle className="font-heading text-lg">Receiver</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="font-semibold">{shipment.recipient_name}</p>
-            <p className="text-slate-600">{shipment.recipient_address}</p>
-            <p className="text-slate-600">
-              {shipment.recipient_city}, {shipment.recipient_country}
+            <p className="font-semibold">{shipment.receiver_name}</p>
+            <p className="text-slate-600">{shipment.receiver_address}</p>
+            <p className="text-slate-600 flex items-center gap-2 mt-2">
+              <MapPin className="w-4 h-4" />
+              {shipment.destination_country}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">Package</CardTitle>
+            <CardTitle className="font-heading text-lg">Shipment Details</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="font-semibold">{shipment.package_description}</p>
-            <p className="text-slate-600">{shipment.package_weight} kg</p>
+          <CardContent className="space-y-2">
+            <p><span className="text-slate-500">Weight:</span> <span className="font-semibold">{shipment.shipment_weight} kg</span></p>
+            <p><span className="text-slate-500">Method:</span> <span className="font-semibold">{shipment.shipping_method}</span></p>
+            <p><span className="text-slate-500">Est. Delivery:</span> <span className="font-semibold">{shipment.estimated_delivery_date || "Not set"}</span></p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">Location & Delivery</CardTitle>
+            <CardTitle className="font-heading text-lg">Current Location</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="font-semibold">{shipment.current_location || "N/A"}</p>
-            <p className="text-slate-600">
-              Est. Delivery: {shipment.estimated_delivery || "Not set"}
+            <p className="font-semibold text-lg">{shipment.current_location || "N/A"}</p>
+            <p className="text-slate-500 text-sm mt-2">
+              Last Updated: {new Date(shipment.last_updated).toLocaleString()}
             </p>
           </CardContent>
         </Card>
@@ -782,29 +850,18 @@ function ViewShipment() {
       {/* History */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-heading text-lg">Tracking History</CardTitle>
+          <CardTitle className="font-heading text-lg">Shipment History</CardTitle>
         </CardHeader>
         <CardContent>
-          {shipment.history && shipment.history.length > 0 ? (
-            <div className="space-y-4">
-              {[...shipment.history].reverse().map((item, index) => (
+          {historyEntries.length > 0 ? (
+            <div className="space-y-3 font-mono text-sm">
+              {[...historyEntries].reverse().map((entry, index) => (
                 <div
                   key={index}
-                  className="flex items-start gap-4 p-4 bg-slate-50 rounded-sm"
+                  className="p-3 bg-slate-50 rounded-sm border-l-2 border-secondary"
                   data-testid={`admin-history-${index}`}
                 >
-                  <div
-                    className={`px-2 py-1 rounded-sm text-xs font-semibold ${statusColors[item.status]}`}
-                  >
-                    {item.status}
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium text-primary">{item.description}</p>
-                    <p className="text-slate-500 text-sm">{item.location}</p>
-                  </div>
-                  <p className="text-slate-400 text-sm font-mono">
-                    {new Date(item.timestamp).toLocaleString()}
-                  </p>
+                  {entry}
                 </div>
               ))}
             </div>

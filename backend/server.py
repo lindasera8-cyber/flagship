@@ -8,9 +8,9 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
 import secrets
 import string
+from datetime import datetime, timezone
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -26,8 +26,9 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Status options
+# Valid options
 VALID_STATUSES = ["Pending", "In Transit", "Out for Delivery", "Delivered", "Exception"]
+VALID_SHIPPING_METHODS = ["Air", "Sea", "Road"]
 
 
 def generate_tracking_number():
@@ -38,47 +39,36 @@ def generate_tracking_number():
 
 
 # Pydantic Models
-class ShipmentHistoryItem(BaseModel):
-    status: str
-    location: str
-    timestamp: str
-    description: str
-
-
 class ShipmentBase(BaseModel):
     sender_name: str
-    sender_address: str
-    sender_city: str
-    sender_country: str
-    recipient_name: str
-    recipient_address: str
-    recipient_city: str
-    recipient_country: str
-    package_weight: float
-    package_description: str
-    status: str = "Pending"
+    receiver_name: str
+    receiver_address: str
+    origin_country: str
+    destination_country: str
     current_location: str = ""
-    estimated_delivery: Optional[str] = None
+    shipment_status: str = "Pending"
+    shipment_weight: float = 0.0
+    shipping_method: str = "Air"
+    estimated_delivery_date: Optional[str] = None
+    shipment_history: str = ""
 
 
 class ShipmentCreate(ShipmentBase):
-    pass
+    tracking_number: Optional[str] = None
 
 
 class ShipmentUpdate(BaseModel):
     sender_name: Optional[str] = None
-    sender_address: Optional[str] = None
-    sender_city: Optional[str] = None
-    sender_country: Optional[str] = None
-    recipient_name: Optional[str] = None
-    recipient_address: Optional[str] = None
-    recipient_city: Optional[str] = None
-    recipient_country: Optional[str] = None
-    package_weight: Optional[float] = None
-    package_description: Optional[str] = None
-    status: Optional[str] = None
+    receiver_name: Optional[str] = None
+    receiver_address: Optional[str] = None
+    origin_country: Optional[str] = None
+    destination_country: Optional[str] = None
     current_location: Optional[str] = None
-    estimated_delivery: Optional[str] = None
+    shipment_status: Optional[str] = None
+    shipment_weight: Optional[float] = None
+    shipping_method: Optional[str] = None
+    estimated_delivery_date: Optional[str] = None
+    shipment_history: Optional[str] = None
 
 
 class Shipment(ShipmentBase):
@@ -86,15 +76,7 @@ class Shipment(ShipmentBase):
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     tracking_number: str = Field(default_factory=generate_tracking_number)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    history: List[ShipmentHistoryItem] = []
-
-
-class AddHistoryItem(BaseModel):
-    status: str
-    location: str
-    description: str
+    last_updated: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 # API Routes
@@ -134,20 +116,36 @@ async def track_shipment(tracking_number: str):
 @api_router.post("/shipments", response_model=Shipment)
 async def create_shipment(shipment_data: ShipmentCreate):
     """Create a new shipment"""
-    if shipment_data.status not in VALID_STATUSES:
+    if shipment_data.shipment_status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {VALID_STATUSES}")
     
-    shipment = Shipment(**shipment_data.model_dump())
+    if shipment_data.shipping_method not in VALID_SHIPPING_METHODS:
+        raise HTTPException(status_code=400, detail=f"Invalid shipping method. Must be one of: {VALID_SHIPPING_METHODS}")
+    
+    # Check if tracking number already exists (if provided)
+    if shipment_data.tracking_number:
+        existing = await db.shipments.find_one({"tracking_number": shipment_data.tracking_number.upper()})
+        if existing:
+            raise HTTPException(status_code=400, detail="Tracking number already exists")
+    
+    shipment_dict = shipment_data.model_dump()
+    
+    # Generate tracking number if not provided
+    if not shipment_dict.get('tracking_number'):
+        shipment_dict['tracking_number'] = generate_tracking_number()
+    else:
+        shipment_dict['tracking_number'] = shipment_dict['tracking_number'].upper()
+    
+    shipment = Shipment(**shipment_dict)
+    
+    # Set initial location if not provided
+    if not shipment.current_location:
+        shipment.current_location = shipment.origin_country
     
     # Add initial history entry
-    initial_history = ShipmentHistoryItem(
-        status=shipment.status,
-        location=shipment.current_location or shipment.sender_city,
-        timestamp=datetime.now(timezone.utc).isoformat(),
-        description=f"Shipment created - {shipment.status}"
-    )
-    shipment.history = [initial_history]
-    shipment.current_location = shipment.current_location or shipment.sender_city
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    initial_history = f"[{timestamp}] {shipment.shipment_status} - {shipment.current_location}: Shipment created"
+    shipment.shipment_history = initial_history
     
     doc = shipment.model_dump()
     await db.shipments.insert_one(doc)
@@ -164,10 +162,23 @@ async def update_shipment(shipment_id: str, update_data: ShipmentUpdate):
     
     update_dict = {k: v for k, v in update_data.model_dump().items() if v is not None}
     
-    if "status" in update_dict and update_dict["status"] not in VALID_STATUSES:
+    if "shipment_status" in update_dict and update_dict["shipment_status"] not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {VALID_STATUSES}")
     
-    update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+    if "shipping_method" in update_dict and update_dict["shipping_method"] not in VALID_SHIPPING_METHODS:
+        raise HTTPException(status_code=400, detail=f"Invalid shipping method. Must be one of: {VALID_SHIPPING_METHODS}")
+    
+    update_dict["last_updated"] = datetime.now(timezone.utc).isoformat()
+    
+    # If status or location changed, append to history
+    if "shipment_status" in update_dict or "current_location" in update_dict:
+        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        new_status = update_dict.get("shipment_status", existing.get("shipment_status", ""))
+        new_location = update_dict.get("current_location", existing.get("current_location", ""))
+        
+        current_history = existing.get("shipment_history", "")
+        new_entry = f"\n[{timestamp}] {new_status} - {new_location}: Status updated"
+        update_dict["shipment_history"] = current_history + new_entry
     
     await db.shipments.update_one({"id": shipment_id}, {"$set": update_dict})
     
@@ -176,30 +187,27 @@ async def update_shipment(shipment_id: str, update_data: ShipmentUpdate):
 
 
 @api_router.post("/shipments/{shipment_id}/history", response_model=Shipment)
-async def add_history_item(shipment_id: str, history_data: AddHistoryItem):
-    """Add a history item to a shipment"""
+async def add_history_entry(shipment_id: str, status: str, location: str, description: str):
+    """Add a history entry to a shipment"""
     existing = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Shipment not found")
     
-    if history_data.status not in VALID_STATUSES:
+    if status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {VALID_STATUSES}")
     
-    new_history = ShipmentHistoryItem(
-        status=history_data.status,
-        location=history_data.location,
-        timestamp=datetime.now(timezone.utc).isoformat(),
-        description=history_data.description
-    )
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    current_history = existing.get("shipment_history", "")
+    new_entry = f"\n[{timestamp}] {status} - {location}: {description}"
     
     await db.shipments.update_one(
         {"id": shipment_id},
         {
-            "$push": {"history": new_history.model_dump()},
             "$set": {
-                "status": history_data.status,
-                "current_location": history_data.location,
-                "updated_at": datetime.now(timezone.utc).isoformat()
+                "shipment_history": current_history + new_entry,
+                "shipment_status": status,
+                "current_location": location,
+                "last_updated": datetime.now(timezone.utc).isoformat()
             }
         }
     )
@@ -221,6 +229,18 @@ async def delete_shipment(shipment_id: str):
 async def get_statuses():
     """Get all valid statuses"""
     return {"statuses": VALID_STATUSES}
+
+
+@api_router.get("/shipping-methods")
+async def get_shipping_methods():
+    """Get all valid shipping methods"""
+    return {"methods": VALID_SHIPPING_METHODS}
+
+
+# Create unique index on tracking_number
+@app.on_event("startup")
+async def create_indexes():
+    await db.shipments.create_index("tracking_number", unique=True)
 
 
 # Include the router in the main app
