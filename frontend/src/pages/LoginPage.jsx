@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Package, Mail, Lock, User, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Package, Mail, Lock, User, ArrowLeft, Eye, EyeOff, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,21 +11,36 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, register } = useAuth();
+  const { login, register, pendingTrackingNumber, isAdmin } = useAuth();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
   const [registerForm, setRegisterForm] = useState({ name: "", email: "", password: "", confirmPassword: "" });
 
+  const getRedirectPath = (userRole) => {
+    // If there's a pending tracking number, redirect to home to show results
+    if (pendingTrackingNumber) {
+      return "/";
+    }
+    // Admin users go to admin panel, regular users go to home
+    return userRole === "admin" ? "/admin" : "/";
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      await login(loginForm.email, loginForm.password);
-      toast.success("Welcome back!");
-      navigate("/admin");
+      const userData = await login(loginForm.email, loginForm.password);
+      
+      if (pendingTrackingNumber) {
+        toast.success("Welcome! Retrieving your shipment details...");
+      } else {
+        toast.success("Welcome back!");
+      }
+      
+      navigate(getRedirectPath(userData.role));
     } catch (error) {
       toast.error(error.response?.data?.detail || "Invalid credentials");
     } finally {
@@ -49,9 +64,15 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await register(registerForm.email, registerForm.password, registerForm.name);
-      toast.success("Account created successfully!");
-      navigate("/admin");
+      const userData = await register(registerForm.email, registerForm.password, registerForm.name);
+      
+      if (pendingTrackingNumber) {
+        toast.success("Account created! Retrieving your shipment details...");
+      } else {
+        toast.success("Account created successfully!");
+      }
+      
+      navigate(getRedirectPath(userData.role));
     } catch (error) {
       toast.error(error.response?.data?.detail || "Registration failed");
     } finally {
@@ -89,18 +110,37 @@ export default function LoginPage() {
               <Package className="w-7 h-7 text-white" />
             </div>
             <div className="text-left">
-              <span className="font-heading font-bold text-white text-2xl block">FCX Admin</span>
-              <span className="text-white/60 text-sm">Shipment Management</span>
+              <span className="font-heading font-bold text-white text-2xl block">FCX</span>
+              <span className="text-white/60 text-sm">Flagship Couriers</span>
             </div>
           </div>
         </div>
 
+        {/* Pending Tracking Notice */}
+        {pendingTrackingNumber && (
+          <div className="mb-6 bg-blue-500/20 border border-blue-400/30 rounded-sm p-4 text-center" data-testid="pending-tracking-notice">
+            <div className="flex items-center justify-center gap-2 text-blue-300 mb-1">
+              <Search className="w-4 h-4" />
+              <span className="text-sm font-medium">Tracking Request Pending</span>
+            </div>
+            <p className="text-white font-mono text-lg">{pendingTrackingNumber}</p>
+            <p className="text-blue-200/70 text-xs mt-1">
+              Sign in to view your shipment details
+            </p>
+          </div>
+        )}
+
         {/* Auth Card */}
         <Card className="border-0 shadow-2xl">
           <CardHeader className="pb-4">
-            <CardTitle className="font-heading text-xl text-center">Welcome</CardTitle>
+            <CardTitle className="font-heading text-xl text-center">
+              {pendingTrackingNumber ? "Sign In to Track" : "Welcome"}
+            </CardTitle>
             <CardDescription className="text-center">
-              Sign in to access the admin panel
+              {pendingTrackingNumber 
+                ? "Create an account or sign in to view shipment details"
+                : "Sign in to access tracking and shipment details"
+              }
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -123,7 +163,7 @@ export default function LoginPage() {
                         value={loginForm.email}
                         onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
                         required
-                        placeholder="admin@fcx.com"
+                        placeholder="you@example.com"
                         className="pl-10"
                         data-testid="login-email"
                       />
@@ -158,7 +198,7 @@ export default function LoginPage() {
                     className="w-full bg-secondary hover:bg-secondary/90 text-white h-11"
                     data-testid="login-submit"
                   >
-                    {loading ? "Signing in..." : "Sign In"}
+                    {loading ? "Signing in..." : pendingTrackingNumber ? "Sign In & Track" : "Sign In"}
                   </Button>
                 </form>
               </TabsContent>
@@ -192,7 +232,7 @@ export default function LoginPage() {
                         value={registerForm.email}
                         onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
                         required
-                        placeholder="admin@fcx.com"
+                        placeholder="you@example.com"
                         className="pl-10"
                         data-testid="register-email"
                       />
@@ -243,7 +283,7 @@ export default function LoginPage() {
                     className="w-full bg-secondary hover:bg-secondary/90 text-white h-11"
                     data-testid="register-submit"
                   >
-                    {loading ? "Creating account..." : "Create Account"}
+                    {loading ? "Creating account..." : pendingTrackingNumber ? "Create Account & Track" : "Create Account"}
                   </Button>
                 </form>
               </TabsContent>
