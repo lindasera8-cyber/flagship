@@ -161,6 +161,7 @@ function AdminSidebar() {
 // Shipments List Component
 function ShipmentsList() {
   const navigate = useNavigate();
+  const { getAuthHeaders } = useAuth();
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -169,7 +170,9 @@ function ShipmentsList() {
   const fetchShipments = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API}/shipments`);
+      const response = await axios.get(`${API}/shipments`, {
+        headers: getAuthHeaders(),
+      });
       setShipments(response.data);
     } catch (error) {
       toast.error("Failed to fetch shipments");
@@ -185,7 +188,9 @@ function ShipmentsList() {
   const handleDelete = async () => {
     if (!deleteDialog.shipment) return;
     try {
-      await axios.delete(`${API}/shipments/${deleteDialog.shipment.id}`);
+      await axios.delete(`${API}/shipments/${deleteDialog.shipment.id}`, {
+        headers: getAuthHeaders(),
+      });
       toast.success("Shipment deleted successfully");
       setDeleteDialog({ open: false, shipment: null });
       fetchShipments();
