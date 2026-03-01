@@ -636,6 +636,19 @@ export default function HomePage() {
                   </CardContent>
                 </Card>
 
+                {/* Live Shipment Route Map */}
+                <Card data-testid="shipment-map-card">
+                  <CardHeader>
+                    <CardTitle className="font-heading text-xl flex items-center gap-2">
+                      <MapPin className="w-5 h-5 text-secondary" />
+                      Live Shipment Route
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ShipmentMap shipment={shipment} />
+                  </CardContent>
+                </Card>
+
                 <div className="text-center">
                   <Button
                     onClick={clearResults}
