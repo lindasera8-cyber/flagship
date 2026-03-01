@@ -194,12 +194,12 @@ class FCXAPITester:
 
         success, data, status = self.make_request('POST', f'shipments/{shipment_id}/history', history_data)
         
-        if success and data.get("status") == "Out for Delivery":
-            history = data.get("history", [])
-            if len(history) > 0:
-                self.log_test("Add History Item", True, f"History added, Total entries: {len(history)}")
+        if success and data.get("shipment_status") == "Out for Delivery":
+            history = data.get("shipment_history", "")
+            if "Out for Delivery" in history and "Manchester Local Depot" in history:
+                self.log_test("Add History Item", True, f"History added successfully")
             else:
-                self.log_test("Add History Item", False, "No history entries found")
+                self.log_test("Add History Item", False, "History entry not properly added")
         else:
             self.log_test("Add History Item", False, f"Status: {status}, Data: {data}")
 
