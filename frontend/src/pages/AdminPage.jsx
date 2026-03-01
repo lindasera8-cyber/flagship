@@ -74,11 +74,19 @@ const shippingMethodIcons = {
 // Sidebar Component
 function AdminSidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   const navItems = [
     { name: "All Shipments", href: "/admin", icon: List },
     { name: "Create Shipment", href: "/admin/create", icon: Plus },
   ];
+
+  const handleLogout = () => {
+    logout();
+    toast.success("Logged out successfully");
+    navigate("/login");
+  };
 
   return (
     <aside className="admin-sidebar w-64 fixed left-0 top-0 h-full flex flex-col" data-testid="admin-sidebar">
@@ -93,6 +101,19 @@ function AdminSidebar() {
             <span className="text-slate-400 text-xs">Shipment Manager</span>
           </div>
         </Link>
+      </div>
+
+      {/* User Info */}
+      <div className="px-6 py-4 border-b border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-secondary/30 rounded-full flex items-center justify-center">
+            <User className="w-4 h-4 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-white text-sm font-medium truncate" data-testid="user-name">{user?.name}</p>
+            <p className="text-slate-400 text-xs truncate">{user?.email}</p>
+          </div>
+        </div>
       </div>
 
       {/* Navigation */}
@@ -114,8 +135,8 @@ function AdminSidebar() {
         ))}
       </nav>
 
-      {/* Back to Site */}
-      <div className="p-4 border-t border-white/10">
+      {/* Bottom Actions */}
+      <div className="p-4 border-t border-white/10 space-y-1">
         <Link
           to="/"
           className="flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white transition-colors"
@@ -124,6 +145,14 @@ function AdminSidebar() {
           <Home className="w-5 h-5" />
           Back to Site
         </Link>
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-red-400 transition-colors"
+          data-testid="logout-btn"
+        >
+          <LogOut className="w-5 h-5" />
+          Sign Out
+        </button>
       </div>
     </aside>
   );
