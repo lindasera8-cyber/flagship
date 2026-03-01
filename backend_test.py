@@ -41,6 +41,7 @@ class FCXRBACAPITester:
             print(f"✅ {name}")
         else:
             print(f"❌ {name} - {details}")
+            self.failed_tests.append({"test": name, "reason": details})
         
         if details and success:
             print(f"   📝 {details}")
