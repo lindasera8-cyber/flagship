@@ -247,30 +247,33 @@ class FCXRBACAPITester:
         else:
             self.log_test("Get Shipment By ID (Protected)", False, f"Status: {status}, Data: {data}")
 
-    def test_track_shipment_public(self, shipment_id: str):
-        """Test tracking shipment by tracking number (public endpoint)"""
-        if not shipment_id:
-            self.log_test("Track Shipment (Public)", False, "No shipment ID provided")
+    def test_track_shipment_authenticated(self):
+        """Test tracking shipment with authentication (new requirement)"""
+        tracking_number = self.valid_tracking
+        
+        if not self.auth_token:
+            self.log_test("Track Shipment (Authenticated)", False, "No auth token available")
             return
             
-        # First get the shipment to get tracking number
-        success, shipment_data, status = self.make_request('GET', f'shipments/{shipment_id}', use_auth=True)
-        if not success:
-            self.log_test("Track Shipment (Public)", False, f"Failed to get shipment data: {status}")
-            return
-            
-        tracking_number = shipment_data.get("tracking_number")
-        if not tracking_number:
-            self.log_test("Track Shipment (Public)", False, "No tracking number found")
-            return
-            
-        # Now test public tracking (no auth needed)
-        success, data, status = self.make_request('GET', f'track/{tracking_number}')
+        # Test tracking WITH authentication (should work)
+        success, data, status = self.make_request('GET', f'track/{tracking_number}', use_auth=True)
         
         if success and data.get("tracking_number") == tracking_number:
-            self.log_test("Track Shipment (Public)", True, f"Tracked: {tracking_number}, Status: {data.get('shipment_status')}")
+            self.log_test("Track Shipment (Authenticated)", True, f"Tracked: {tracking_number}, Status: {data.get('shipment_status')}")
         else:
-            self.log_test("Track Shipment (Public)", False, f"Status: {status}, Data: {data}")
+            self.log_test("Track Shipment (Authenticated)", False, f"Status: {status}, Data: {data}")
+
+    def test_track_shipment_unauthenticated(self):
+        """Test tracking shipment without authentication (should fail with 401)"""
+        tracking_number = self.valid_tracking
+        
+        # Test tracking WITHOUT authentication (should fail with 401)
+        success, data, status = self.make_request('GET', f'track/{tracking_number}', expected_status=401)
+        
+        if success:
+            self.log_test("Track Shipment (Unauthenticated - 401)", True, "Correctly rejected unauthenticated request")
+        else:
+            self.log_test("Track Shipment (Unauthenticated - 401)", False, f"Expected 401, Got: {status}, Data: {data}")
 
     def test_delete_shipment_protected(self, shipment_id: str):
         """Test deleting shipment (protected endpoint)"""
