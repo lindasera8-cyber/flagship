@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Package, Phone, Menu, X, LogIn, Settings, UserPlus } from "lucide-react";
+import { Phone, Menu, X, LogIn, Settings, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -10,7 +10,7 @@ export default function Header() {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
 
   const navItems = [
-    { name: "Home", href: "/", icon: Package },
+    { name: "Home", href: "/" },
     { name: "Contact Support", href: "/contact", icon: Phone },
   ];
 
@@ -25,15 +25,17 @@ export default function Header() {
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group" data-testid="header-logo">
-            <div className="w-10 h-10 bg-secondary rounded-sm flex items-center justify-center">
-              <Package className="w-6 h-6 text-white" />
-            </div>
+            <img 
+              src="/images/logo.jpg" 
+              alt="Flagship Couriers" 
+              className="w-10 h-10 rounded-sm object-contain bg-white"
+            />
             <div className="flex flex-col">
               <span className="font-heading font-bold text-lg md:text-xl tracking-tight">
-                flagship couriers
+                FLAGSHIP
               </span>
               <span className="text-xs text-slate-400 font-medium tracking-wider uppercase hidden sm:block">
-                FCX Logistics
+                Couriers
               </span>
             </div>
           </Link>
@@ -51,7 +53,7 @@ export default function Header() {
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
               >
-                <item.icon className="w-4 h-4" />
+                {item.icon && <item.icon className="w-4 h-4" />}
                 {item.name}
               </Link>
             ))}
@@ -92,7 +94,7 @@ export default function Header() {
               <Link
                 to="/login"
                 data-testid="nav-login"
-                className="flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 bg-blue-600 text-white hover:bg-blue-700"
+                className="flex items-center gap-2 px-4 py-2 rounded-sm font-medium transition-colors ml-2 bg-secondary text-white hover:bg-secondary/90"
               >
                 <UserPlus className="w-4 h-4" />
                 Login / Sign Up
@@ -127,7 +129,7 @@ export default function Header() {
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
               >
-                <item.icon className="w-5 h-5" />
+                {item.icon && <item.icon className="w-5 h-5" />}
                 {item.name}
               </Link>
             ))}
@@ -169,7 +171,7 @@ export default function Header() {
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
                   data-testid="mobile-nav-login"
-                  className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-blue-600/20 text-blue-400"
+                  className="flex items-center gap-3 px-4 py-3 font-medium transition-colors bg-secondary/20 text-secondary"
                 >
                   <UserPlus className="w-5 h-5" />
                   Login / Sign Up
