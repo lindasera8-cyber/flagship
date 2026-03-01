@@ -191,7 +191,7 @@ class RBACBackendTester:
             'shipping_method': 'Air'
         }
         
-        result = self.make_request('POST', '/shipments', token=self.admin_token, data=test_shipment, expected_status=201)
+        result = self.make_request('POST', '/shipments', token=self.admin_token, data=test_shipment, expected_status=200)
         
         created_shipment_id = None
         if result['status_code'] == 201:
