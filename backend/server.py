@@ -335,8 +335,8 @@ async def create_shipment(shipment_data: ShipmentCreate, admin_user: dict = Depe
 
 
 @api_router.put("/shipments/{shipment_id}", response_model=Shipment)
-async def update_shipment(shipment_id: str, update_data: ShipmentUpdate, current_user: dict = Depends(get_current_user)):
-    """Update a shipment (protected)"""
+async def update_shipment(shipment_id: str, update_data: ShipmentUpdate, admin_user: dict = Depends(get_admin_user)):
+    """Update a shipment (admin only)"""
     existing = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Shipment not found")
@@ -368,8 +368,8 @@ async def update_shipment(shipment_id: str, update_data: ShipmentUpdate, current
 
 
 @api_router.post("/shipments/{shipment_id}/history", response_model=Shipment)
-async def add_history_entry(shipment_id: str, status: str, location: str, description: str, current_user: dict = Depends(get_current_user)):
-    """Add a history entry to a shipment (protected)"""
+async def add_history_entry(shipment_id: str, status: str, location: str, description: str, admin_user: dict = Depends(get_admin_user)):
+    """Add a history entry to a shipment (admin only)"""
     existing = await db.shipments.find_one({"id": shipment_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Shipment not found")
@@ -398,8 +398,8 @@ async def add_history_entry(shipment_id: str, status: str, location: str, descri
 
 
 @api_router.delete("/shipments/{shipment_id}")
-async def delete_shipment(shipment_id: str, current_user: dict = Depends(get_current_user)):
-    """Delete a shipment (protected)"""
+async def delete_shipment(shipment_id: str, admin_user: dict = Depends(get_admin_user)):
+    """Delete a shipment (admin only)"""
     result = await db.shipments.delete_one({"id": shipment_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Shipment not found")
