@@ -1,0 +1,132 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 0 0% 100%;
+        --foreground: 222 47% 11%;
+        --card: 0 0% 100%;
+        --card-foreground: 222 47% 11%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 222 47% 11%;
+        --primary: 222 47% 11%;
+        --primary-foreground: 210 40% 98%;
+        --secondary: 160 84% 39%;
+        --secondary-foreground: 0 0% 100%;
+        --muted: 210 40% 96%;
+        --muted-foreground: 215 16% 47%;
+        --accent: 0 0% 0%;
+        --accent-foreground: 0 0% 100%;
+        --destructive: 0 84% 60%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 214 32% 91%;
+        --input: 214 32% 91%;
+        --ring: 222 47% 11%;
+        --radius: 0.25rem;
+        
+        /* Status colors */
+        --status-pending: 38 92% 50%;
+        --status-transit: 217 91% 60%;
+        --status-delivered: 160 84% 39%;
+        --status-exception: 0 84% 60%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    
+    html {
+        scroll-behavior: smooth;
+    }
+    
+    body {
+        @apply bg-background text-foreground antialiased;
+        font-family: 'Manrope', sans-serif;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Barlow', sans-serif;
+        font-weight: 700;
+    }
+    
+    .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+    }
+}
+
+@layer components {
+    .tracking-input {
+        @apply h-14 bg-white border-2 border-slate-200 focus:border-primary text-lg px-4 rounded-sm placeholder:text-slate-400 transition-colors;
+    }
+    
+    .btn-primary {
+        @apply bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 rounded-sm font-semibold tracking-wide uppercase text-sm transition-colors;
+    }
+    
+    .btn-secondary {
+        @apply bg-secondary text-white hover:bg-secondary/90 h-12 px-6 rounded-sm font-medium transition-colors;
+    }
+    
+    .card-tracking {
+        @apply bg-white border border-slate-100 shadow-sm p-6 rounded-sm hover:border-slate-300 transition-all duration-300 border-l-4 border-l-primary;
+    }
+    
+    .status-badge {
+        @apply inline-flex items-center px-3 py-1 rounded-sm text-sm font-semibold uppercase tracking-wide;
+    }
+    
+    .status-pending {
+        @apply bg-amber-100 text-amber-700;
+    }
+    
+    .status-transit {
+        @apply bg-blue-100 text-blue-700;
+    }
+    
+    .status-out-for-delivery {
+        @apply bg-indigo-100 text-indigo-700;
+    }
+    
+    .status-delivered {
+        @apply bg-emerald-100 text-emerald-700;
+    }
+    
+    .status-exception {
+        @apply bg-red-100 text-red-700;
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+    
+    .grid-pattern {
+        background-image: radial-gradient(circle, #e2e8f0 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}

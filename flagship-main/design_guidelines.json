@@ -1,0 +1,106 @@
+{
+  "design_system": {
+    "typography": {
+      "headings": {
+        "family": "Barlow, sans-serif",
+        "weights": ["600", "700", "800"],
+        "usage": "Use for all page titles, section headers, and tracking numbers. Letter spacing should be tight (tracking-tight) for sizes above 32px."
+      },
+      "body": {
+        "family": "Manrope, sans-serif",
+        "weights": ["400", "500", "600"],
+        "usage": "Use for all standard text, labels, and table data. High legibility is key."
+      },
+      "mono": {
+        "family": "JetBrains Mono, monospace",
+        "usage": "Use strictly for Tracking IDs, API keys, and raw data displays."
+      }
+    },
+    "colors": {
+      "theme": "light",
+      "palette": {
+        "primary": {
+          "DEFAULT": "#0F172A",
+          "foreground": "#F8FAFC",
+          "description": "Deep Blue - Use for primary actions, header backgrounds, and active states."
+        },
+        "secondary": {
+          "DEFAULT": "#059669",
+          "foreground": "#FFFFFF",
+          "description": "Emerald Green - Use for 'Delivered' statuses, success confirmations, and secondary CTAs."
+        },
+        "accent": {
+          "DEFAULT": "#000000",
+          "foreground": "#FFFFFF",
+          "description": "Pure Black - Use for high-contrast borders and strong distinct elements."
+        },
+        "background": {
+          "DEFAULT": "#FFFFFF",
+          "alt": "#F8FAFC",
+          "dark": "#020617"
+        },
+        "status": {
+          "pending": "#F59E0B",
+          "transit": "#3B82F6",
+          "exception": "#EF4444"
+        }
+      }
+    },
+    "spacing": {
+      "container_padding": "p-6 md:p-12 lg:p-20",
+      "section_gap": "gap-12 md:gap-24",
+      "element_gap": "gap-4 md:gap-8"
+    },
+    "layout": {
+      "grid_mode": "The 'Tetris' Grid (Mode A) for Landing Page; High Density (Mode B) for Admin Panel.",
+      "border_radius": "rounded-sm (2px) or rounded-md (4px) - Keep it technical and sharp. Avoid pill shapes for containers.",
+      "container_width": "max-w-7xl mx-auto"
+    }
+  },
+  "visual_enhancers": {
+    "gradients": "No full-screen gradients. Use subtle 'spotlight' gradients in Deep Blue on dark backgrounds.",
+    "shadows": "shadow-sm for cards. shadow-xl for floating elements. Avoid diffuse colored shadows.",
+    "borders": "1px solid border-border (slate-200). Active elements get 2px border-primary.",
+    "texture": "Use a subtle dot-pattern or grid-pattern SVG background on the gray sections to give a 'technical chart' feel."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 rounded-sm font-semibold tracking-wide uppercase text-sm",
+      "secondary": "bg-secondary text-white hover:bg-secondary/90 h-12 px-6 rounded-sm font-medium",
+      "outline": "border-2 border-primary text-primary hover:bg-primary hover:text-white h-12 px-6 rounded-sm font-bold uppercase"
+    },
+    "inputs": {
+      "style": "h-14 bg-white border-2 border-slate-200 focus:border-primary text-lg px-4 rounded-sm placeholder:text-slate-400 transition-colors",
+      "label": "uppercase text-xs font-bold tracking-wider text-slate-500 mb-2 block"
+    },
+    "cards": {
+      "style": "bg-white border border-slate-100 shadow-sm p-6 rounded-sm hover:border-slate-300 transition-all duration-300",
+      "tracking_card": "border-l-4 border-l-primary"
+    }
+  },
+  "assets": {
+    "images": {
+      "hero_bg": "https://images.pexels.com/photos/28520996/pexels-photo-28520996.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "tracking_banner": "https://images.unsplash.com/photo-1765140308975-c61d0850dd82?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHw0fHxsb2dpc3RpY3MlMjBkZWxpdmVyeSUyMHRydWNrJTIwaGlnaHdheXxlbnwwfHx8fDE3NzIzOTExMDh8MA&ixlib=rb-4.1.0&q=85",
+      "cargo_ship": "https://images.unsplash.com/photo-1632517306067-b54ab4d1f98d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxjYXJnbyUyMHNoaXAlMjBvY2VhbiUyMGNvbnRhaW5lcnxlbnwwfHx8fDE3NzIzOTExMDl8MA&ixlib=rb-4.1.0&q=85"
+    },
+    "icons": "Use 'lucide-react' for all UI icons. Use 'Box', 'Truck', 'MapPin', 'Anchor', 'CheckCircle2', 'AlertTriangle' heavily."
+  },
+  "instructions_to_main_agent": [
+    "INSTALL FONTS: Add '@import url(\"https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap\");' to index.css.",
+    "THEME SETUP: Update tailwind.config.js to use the specific colors defined in 'palette'. Ensure 'primary' is #0F172A and 'secondary' is #059669.",
+    "LAYOUT RULE: The Home page must not be a generic center-div. Use a split layout or a 'Bento' grid where the Tracking Input is the 'Hero' element.",
+    "TRACKING RESULT: The result page must look like a 'Manifest' or a 'Bill of Lading'. Use distinct sections for 'Origin', 'Destination', and 'Timeline'.",
+    "ADMIN PANEL: Use a sidebar layout (dark sidebar, light content). Use dense tables with zebra striping for shipment lists.",
+    "CONTACT PAGE: Do not use a form (as per user choice). Display info in a 'Business Card' style layout using large typography.",
+    "ACCESSIBILITY: Ensure text contrast on the Emerald Green buttons is sufficient (use white text).",
+    "TESTING: Add data-testid to all inputs, buttons, and status displays."
+  ],
+  "universal_guidelines": [
+    "Do not use gradients for text.",
+    "Avoid default shadow-md everywhere. Use specific shadows.",
+    "Never use 'Inter' for headings. Use 'Barlow'.",
+    "Inputs should look 'touchable' and robust (h-12 or h-14).",
+    "Animations: Use 'framer-motion' for the tracking timeline (staggered entrance of history items)."
+  ]
+}

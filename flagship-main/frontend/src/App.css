@@ -1,0 +1,71 @@
+/* App specific styles */
+.App {
+    min-height: 100vh;
+}
+
+/* Hero section background pattern */
+.hero-pattern {
+    background-color: #0F172A;
+    background-image: 
+        radial-gradient(circle at 25% 25%, rgba(5, 150, 105, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 75% 75%, rgba(5, 150, 105, 0.05) 0%, transparent 50%);
+}
+
+/* Timeline styles */
+.timeline-line {
+    position: absolute;
+    left: 11px;
+    top: 24px;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #059669, #e2e8f0);
+}
+
+/* Admin sidebar */
+.admin-sidebar {
+    background: #0F172A;
+    min-height: 100vh;
+}
+
+/* Table zebra striping */
+.table-zebra tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+/* Animation classes */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fadeInUp {
+    animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.animation-delay-100 {
+    animation-delay: 100ms;
+}
+
+.animation-delay-200 {
+    animation-delay: 200ms;
+}
+
+.animation-delay-300 {
+    animation-delay: 300ms;
+}
+
+.animation-delay-400 {
+    animation-delay: 400ms;
+}
+
+/* Tracking number input focus ring */
+.tracking-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
