@@ -45,7 +45,30 @@ Create a professional shipment tracking website for a logistics company called "
 
 ## User Personas
 1. **Customer** - Tracks shipments using tracking number (public, no auth required)
-2. **Admin** - Manages shipments (CRUD), updates status, adds history entries (requires auth)
+2. **Admin** - Full CRUD access to shipments database (requires admin role)
+3. **Regular User** - Can register/login but has no admin access (read-only via tracking)
+
+## Role-Based Access Control (RBAC)
+
+### Roles
+| Role | Description | Permissions |
+|------|-------------|-------------|
+| admin | System administrator | Full CRUD on shipments, access admin panel |
+| user | Regular user (default) | Track shipments only (read-only via tracking number) |
+
+### Protected Endpoints (Admin Only)
+- `GET /api/shipments` - List all shipments
+- `GET /api/shipments/{id}` - Get single shipment by ID
+- `POST /api/shipments` - Create shipment
+- `PUT /api/shipments/{id}` - Update shipment
+- `DELETE /api/shipments/{id}` - Delete shipment
+- `POST /api/shipments/{id}/history` - Add history entry
+
+### Public Endpoints (No Auth Required)
+- `GET /api/track/{tracking_number}` - Track by tracking number
+- `GET /api/statuses` - Get valid status options
+- `POST /api/auth/register` - Register (creates 'user' role by default)
+- `POST /api/auth/login` - Login
 
 ## Core Requirements (Static)
 - [x] Shipment tracking by tracking number (FCX-XXXX-XXXX-XXXX format)
