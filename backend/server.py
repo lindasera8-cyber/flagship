@@ -388,6 +388,7 @@ async def get_shipping_methods():
 @app.on_event("startup")
 async def create_indexes():
     await db.shipments.create_index("tracking_number", unique=True)
+    await db.users.create_index("email", unique=True)
 
 
 # Include the router in the main app
