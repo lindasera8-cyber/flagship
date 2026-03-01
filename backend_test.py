@@ -217,16 +217,13 @@ class FCXAPITester:
         """Test creating shipment with invalid status"""
         invalid_data = {
             "sender_name": "Test Sender",
-            "sender_address": "123 Test Street",
-            "sender_city": "London", 
-            "sender_country": "United Kingdom",
-            "recipient_name": "Test Recipient",
-            "recipient_address": "456 Delivery Avenue",
-            "recipient_city": "Manchester",
-            "recipient_country": "United Kingdom",
-            "package_weight": 1.0,
-            "package_description": "Test Package",
-            "status": "InvalidStatus"  # Invalid status
+            "receiver_name": "Test Receiver",
+            "receiver_address": "456 Delivery Avenue",
+            "origin_country": "United Kingdom",
+            "destination_country": "Germany",
+            "shipment_weight": 1.0,
+            "shipment_status": "InvalidStatus",  # Invalid status
+            "shipping_method": "Air"
         }
 
         success, data, status = self.make_request('POST', 'shipments', invalid_data, 400)
