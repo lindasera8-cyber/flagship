@@ -431,7 +431,7 @@ class FCXRBACAPITester:
             return 1
 
 def main():
-    tester = FCXAuthAPITester()
+    tester = FCXRBACAPITester()
     return tester.run_all_tests()
 
 if __name__ == "__main__":
