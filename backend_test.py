@@ -277,6 +277,45 @@ class FCXAuthAPITester:
         else:
             self.log_test("Delete Shipment (Protected)", False, f"Status: {status}, Data: {data}")
 
+    def test_progress_tracker_tracking_numbers(self):
+        """Test specific tracking numbers for progress tracker functionality"""
+        test_cases = [
+            {"tracking_number": "FCX-N2O1-7YSI-BQ68", "expected_status": "Pending"},
+            {"tracking_number": "FCX-ZWTQ-V7VI-AIJI", "expected_status": "In Transit"},
+            {"tracking_number": "FCX-0GJH-R1NP-LQVG", "expected_status": "Delivered"}
+        ]
+        
+        print("🎯 Testing Progress Tracker Specific Tracking Numbers")
+        print("-" * 50)
+        
+        for test_case in test_cases:
+            tracking_number = test_case["tracking_number"]
+            expected_status = test_case["expected_status"]
+            
+            success, data, status = self.make_request('GET', f'track/{tracking_number}')
+            
+            if success and data.get("tracking_number") == tracking_number:
+                actual_status = data.get("shipment_status")
+                if actual_status == expected_status:
+                    self.log_test(f"Track {expected_status} Shipment", True, 
+                                f"Tracking: {tracking_number}, Status: {actual_status}")
+                    
+                    # Also check if required fields for progress tracker are present
+                    required_fields = ["current_location", "origin_country", "destination_country", 
+                                     "sender_name", "receiver_name", "shipping_method", "last_updated"]
+                    missing_fields = [field for field in required_fields if not data.get(field)]
+                    
+                    if missing_fields:
+                        print(f"   ⚠️  Missing fields: {missing_fields}")
+                    else:
+                        print(f"   📋 All required fields present")
+                else:
+                    self.log_test(f"Track {expected_status} Shipment", False, 
+                                f"Expected status '{expected_status}', got '{actual_status}'")
+            else:
+                self.log_test(f"Track {expected_status} Shipment", False, 
+                            f"Failed to track {tracking_number}. Status: {status}, Data: {data}")
+
     def cleanup_created_shipments(self):
         """Clean up any remaining created shipments"""
         for shipment_id in self.created_shipments.copy():
