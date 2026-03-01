@@ -114,6 +114,7 @@ class UserRegister(BaseModel):
     email: str
     password: str
     name: str
+    role: str = "user"  # Default to regular user, admin must be set explicitly
 
 
 class UserLogin(BaseModel):
@@ -127,6 +128,7 @@ class UserResponse(BaseModel):
     id: str
     email: str
     name: str
+    role: str
     created_at: str
 
 
