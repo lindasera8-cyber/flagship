@@ -358,10 +358,17 @@ class FCXRBACAPITester:
         # Test registration (create new user each time to avoid conflicts)
         new_token = self.test_user_registration()
         
+        # Test admin login
+        admin_login_success = self.test_admin_login()
+        
         # Use the newly registered user for remaining tests to avoid credential issues
         timestamp = datetime.now().strftime("%H%M%S")
         test_email = f"test{timestamp}@fcx.com"
-        self.test_user["email"] = test_email
+        self.test_user = {
+            "email": test_email,
+            "password": "test123456",
+            "name": "Test User"
+        }
         
         # Register the test user to ensure we have valid credentials
         register_data = {
@@ -381,6 +388,9 @@ class FCXRBACAPITester:
         # Login test with the registered user
         login_success = self.test_user_login()
         
+        # Test new authentication requirement for tracking
+        self.test_track_shipment_unauthenticated()  # Should fail with 401
+        
         if login_success or self.auth_token:
             # Protected endpoint tests
             self.test_get_current_user()
@@ -390,18 +400,18 @@ class FCXRBACAPITester:
             self.test_protected_endpoint_without_token()
             self.test_protected_endpoint_with_invalid_token()
             
+            # Test authenticated tracking (new requirement)
+            self.test_track_shipment_authenticated()
+            
             # CRUD operations with authentication
             shipment_id = self.test_create_shipment_protected()
             self.test_get_shipment_by_id_protected(shipment_id)
-            self.test_track_shipment_public(shipment_id)  # Public endpoint
             self.test_delete_shipment_protected(shipment_id)
             
             # Test progress tracker specific tracking numbers
             self.test_progress_tracker_tracking_numbers()
         else:
             print("⚠️ Login failed, skipping protected endpoint tests")
-            # Still test progress tracker tracking numbers as they are public
-            self.test_progress_tracker_tracking_numbers()
             
         # Final cleanup
         self.cleanup_created_shipments()
