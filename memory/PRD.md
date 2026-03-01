@@ -65,10 +65,12 @@ Create a professional shipment tracking website for a logistics company called "
 - `POST /api/shipments/{id}/history` - Add history entry
 
 ### Public Endpoints (No Auth Required)
-- `GET /api/track/{tracking_number}` - Track by tracking number
 - `GET /api/statuses` - Get valid status options
 - `POST /api/auth/register` - Register (creates 'user' role by default)
 - `POST /api/auth/login` - Login
+
+### Authenticated Endpoints (Require Login)
+- `GET /api/track/{tracking_number}` - Track by tracking number (any authenticated user)
 
 ## Core Requirements (Static)
 - [x] Shipment tracking by tracking number (FCX-XXXX-XXXX-XXXX format)
