@@ -82,13 +82,13 @@ function AppRoutes() {
       {/* Login route */}
       <Route path="/login" element={<LoginPage />} />
       
-      {/* Protected Admin route */}
+      {/* Admin Protected route - requires admin role */}
       <Route
         path="/admin/*"
         element={
-          <ProtectedRoute>
+          <AdminRoute>
             <AdminPage />
-          </ProtectedRoute>
+          </AdminRoute>
         }
       />
       
