@@ -361,6 +361,7 @@ class FCXAPITester:
         # Basic API tests
         self.test_api_root()
         self.test_get_statuses()
+        self.test_get_shipping_methods()
         
         # CRUD operation tests
         shipment_id = self.test_create_shipment()
@@ -370,9 +371,14 @@ class FCXAPITester:
         self.test_update_shipment(shipment_id)
         self.test_add_history_item(shipment_id)
         
+        # New schema tests
+        self.test_tracking_number_uniqueness()
+        self.test_shipment_history_as_text()
+        
         # Error handling tests
         self.test_invalid_tracking_number()
         self.test_invalid_status_creation()
+        self.test_invalid_shipping_method_creation()
         self.test_nonexistent_shipment()
         
         # Cleanup test
